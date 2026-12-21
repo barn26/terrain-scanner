@@ -1,0 +1,3014 @@
+<!DOCTYPE html>
+<html lang="uk">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, maximum-scale=1">
+<meta name="theme-color" content="#0b1220">
+<link rel="manifest" href="manifest.webmanifest">
+<link rel="icon" href="icon-192.png">
+<link rel="apple-touch-icon" href="apple-touch-icon.png">
+<meta name="mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-title" content="Terrain Scan">
+<title>TERRAIN SCANNER PRO v2.35 — Terrain + Weather Intelligence + Visibility Forecast + Relay Horizon</title>
+<link rel="stylesheet" href="https://unpkg.com/leaflet@1.9.4/dist/leaflet.css" crossorigin="anonymous" />
+<script src="https://unpkg.com/leaflet@1.9.4/dist/leaflet.js" crossorigin="anonymous"></script>
+<style>
+:root{
+  --bg:#0b1220;--panel:#121d30;--panel2:#17253b;--line:#293b55;
+  --text:#edf4ff;--muted:#9eb0c8;--accent:#45c6b0;--warn:#f3c969;
+  --danger:#ff6b6b;--ok:#5be37d;--purple:#8b7cff;
+}
+*{box-sizing:border-box}
+body{margin:0;background:linear-gradient(160deg,#0b1220,#101b2c);color:var(--text);font:15px system-ui,-apple-system,Segoe UI,Roboto,sans-serif;padding:15px 15px 96px}
+body.map-fs-active{overflow:hidden}
+main{max-width:860px;margin:auto}
+header{padding:12px 2px 16px}
+h1{font-size:22px;margin:0 0 5px;letter-spacing:.4px}
+.sub{color:var(--muted);font-size:13px}
+.card{background:rgba(18,29,48,.97);border:1px solid var(--line);border-radius:16px;padding:16px;margin:12px 0}
+h2{font-size:16px;margin:0 0 12px;display:flex;align-items:center;justify-content:space-between;gap:8px;flex-wrap:wrap}
+label{display:block;color:var(--muted);font-size:13px;margin:10px 0 6px}
+input,select{width:100%;border:1px solid var(--line);background:#0b1526;color:var(--text);border-radius:10px;padding:11px 12px;font-size:15px;outline:none}
+input[type="range"]{padding:0;height:28px;background:transparent;border:0;accent-color:var(--accent);cursor:pointer}
+input:focus,select:focus{border-color:var(--accent)}
+.grid{display:grid;grid-template-columns:1fr 1fr;gap:10px}
+.grid3{display:grid;grid-template-columns:1fr 1fr 1fr;gap:10px}
+button{width:100%;padding:13px;border:0;border-radius:11px;background:var(--accent);color:#06201d;font-weight:750;font-size:15px;margin-top:12px;cursor:pointer}
+button:disabled{opacity:.6;cursor:wait}
+button.secondary{background:var(--panel2);border:1px solid var(--line);color:var(--text);margin-top:8px}
+button.small-btn{width:auto;margin:0;padding:7px 11px;font-size:12px;border-radius:8px;background:var(--panel2);border:1px solid var(--line);color:var(--text);font-weight:600}
+button.small-btn.active{border-color:var(--accent);color:var(--accent);background:#1b2f4a}
+.metrics{display:grid;grid-template-columns:1fr 1fr;gap:9px}
+.metric{background:#0b1526;border:1px solid var(--line);border-radius:12px;padding:11px;min-width:0}
+.k{font-size:12px;color:var(--muted)}
+.v{font-size:18px;font-weight:750;margin-top:4px;overflow-wrap:anywhere}
+.badge{display:inline-block;padding:3px 9px;border-radius:999px;font-size:11px;font-weight:700;background:#1b2c46;color:var(--accent)}
+.badge.warn{color:var(--warn)}
+.badge.err{color:var(--danger)}
+.badge.ok{color:var(--ok)}
+.note{font-size:12px;color:var(--muted);line-height:1.55;margin:8px 0 0}
+.hidden{display:none !important}
+.canvas-wrap{background:#0b1526;border:1px solid var(--line);border-radius:12px;padding:10px;margin-top:12px}
+canvas{width:100%;height:auto;display:block;border-radius:8px;cursor:crosshair;touch-action:none}
+.legend{display:flex;justify-content:space-between;font-size:11px;color:var(--muted);margin-top:6px}
+.grad-bar{height:8px;border-radius:4px;margin-top:4px;background:linear-gradient(90deg,#1d4ed8,#06b6d4,#22c55e,#eab308,#ef4444)}
+.status{margin-top:10px;font-size:13px;padding:10px 12px;border-radius:10px;background:#0b1526;border:1px solid var(--line)}
+.tabs{display:flex;gap:8px;margin-bottom:8px}
+.tab{flex:1;margin:0;padding:10px;font-size:13px;background:#0b1526;color:var(--muted);border:1px solid var(--line)}
+.tab.active{background:var(--panel2);color:var(--accent);border-color:var(--accent)}
+.search-row{display:flex;gap:8px;margin-bottom:8px}
+.search-row input{flex:1}
+.search-row button{width:auto;margin:0;padding:0 16px;font-size:13px}
+.search-results{background:#0b1526;border:1px solid var(--line);border-radius:10px;margin-bottom:10px;max-height:200px;overflow-y:auto}
+.search-item{padding:9px 12px;font-size:13px;border-bottom:1px solid var(--line);cursor:pointer;display:flex;justify-content:space-between;gap:8px;align-items:center}
+.search-item:last-child{border-bottom:0}
+.search-item:hover{background:#17253b}
+.map-container{position:relative}
+#map{width:100%;height:350px;border-radius:12px;border:1px solid var(--line);background:#0b1526;z-index:1}
+.fs-btn{
+  position:absolute;top:10px;right:10px;z-index:1000;
+  width:auto;margin:0;padding:8px 12px;font-size:13px;
+  background:rgba(11,18,32,0.88);color:var(--text);
+  border:1px solid var(--accent);border-radius:8px;
+  box-shadow:0 2px 8px rgba(0,0,0,0.4);
+  backdrop-filter:blur(4px);
+}
+.map-container.fullscreen{
+  position:fixed;inset:0;z-index:9999;background:#0b1220;
+  display:flex;flex-direction:column;padding:10px;
+}
+.map-container.fullscreen #map{flex:1;height:100%;border-radius:10px}
+.map-container.fullscreen .fs-btn{top:18px;right:18px;background:rgba(255,107,107,0.92);color:#0b1220;border-color:#ff6b6b}
+.map-bar{display:flex;gap:6px;margin-top:8px;flex-wrap:wrap}
+.map-bar button{width:auto;flex:1;min-width:110px;margin:0;padding:9px 8px;font-size:12px}
+.map-bar button.active{border-color:var(--accent);color:var(--accent);background:#1b2f4a}
+.zoom-pill{
+  position:absolute;bottom:10px;left:10px;z-index:1000;
+  background:rgba(11,18,32,0.86);color:var(--accent);
+  border:1px solid rgba(69,198,176,0.5);border-radius:999px;
+  padding:4px 10px;font-size:11px;font-weight:700;
+  pointer-events:none;backdrop-filter:blur(4px);
+}
+.toolbar-row{display:flex;gap:8px;flex-wrap:wrap;margin-top:10px}
+.toolbar-row button{width:auto;flex:1;margin:0;padding:10px;font-size:12px}
+.auto-box{background:#0b1526;border:1px solid var(--line);border-radius:12px;padding:12px;margin-top:12px}
+.az-controls{display:flex;align-items:center;gap:10px;margin:8px 0 6px;flex-wrap:wrap}
+.az-controls .az-slider-wrap{flex:1;min-width:180px;display:flex;align-items:center;gap:8px}
+.az-btns{display:flex;gap:6px;flex-wrap:wrap}
+.poi-list{margin-top:10px;display:grid;gap:6px}
+.poi-item{display:flex;justify-content:space-between;align-items:center;gap:8px;background:#0b1526;border:1px solid var(--line);border-radius:8px;padding:8px 10px;font-size:12px;flex-wrap:wrap}
+.poi-actions{display:flex;gap:6px}
+.poi-item button{width:auto;margin:0;padding:5px 9px;font-size:11px;background:var(--panel2);color:var(--text);border:1px solid var(--line)}
+.poi-item button.del{color:var(--danger)}
+.pick-info,.link-box{margin-top:8px;padding:10px 12px;border-radius:10px;background:#121d30;border:1px solid #293b55;font-size:12px;color:#edf4ff;line-height:1.55}
+.link-box{border-color:rgba(69,198,176,.5)}
+.mgrs-chip{
+  display:inline-block;font-family:ui-monospace,SFMono-Regular,Menlo,Consolas,monospace;
+  font-size:13px;font-weight:700;letter-spacing:.4px;
+  background:#0b1526;color:#45c6b0;border:1px solid rgba(69,198,176,.55);
+  border-radius:6px;padding:4px 8px;margin:4px 0;cursor:pointer;user-select:all;
+}
+.mgrs-chip-dark{
+  display:inline-block;font-family:ui-monospace,SFMono-Regular,Menlo,Consolas,monospace;
+  font-size:13px;font-weight:700;letter-spacing:.4px;
+  background:#0b1526;color:#45c6b0;border:1px solid #293b55;
+  border-radius:6px;padding:4px 8px;margin:4px 0;cursor:pointer;user-select:all;
+}
+.coord-actions{display:flex;gap:6px;margin-top:6px;flex-wrap:wrap}
+.coord-actions button{width:auto;margin:0;padding:5px 9px;font-size:11px;border-radius:6px;background:#17253b;color:#edf4ff;border:1px solid #293b55;font-weight:600;cursor:pointer}
+.flight-verdict{
+  margin:4px 0 6px;padding:5px 8px;border-radius:6px;font-size:11px;font-weight:700;
+  border:1px solid transparent;line-height:1.35;
+}
+.flight-verdict.go{background:rgba(91,227,125,.14);color:#166534;border-color:rgba(22,101,52,.35)}
+.flight-verdict.caution{background:rgba(243,201,105,.22);color:#92400e;border-color:rgba(146,64,14,.35)}
+.flight-verdict.nogo{background:rgba(255,107,107,.18);color:#991b1b;border-color:rgba(153,27,27,.35)}
+.dark-panel .flight-verdict.go{background:rgba(91,227,125,.12);color:#5be37d;border-color:rgba(91,227,125,.4)}
+.dark-panel .flight-verdict.caution{background:rgba(243,201,105,.12);color:#f3c969;border-color:rgba(243,201,105,.4)}
+.dark-panel .flight-verdict.nogo{background:rgba(255,107,107,.12);color:#ff6b6b;border-color:rgba(255,107,107,.4)}
+.leaflet-popup-content{font-size:12px;line-height:1.45;min-width:225px}
+.prof-leg{display:flex;flex-wrap:wrap;gap:12px;font-size:11px;color:var(--muted);margin-top:8px}
+.prof-leg span{display:inline-flex;align-items:center;gap:5px}
+.dot{width:10px;height:10px;border-radius:2px;display:inline-block}
+footer{text-align:center;color:var(--muted);font-size:11px;padding:18px 4px;line-height:1.6}
+@media(max-width:480px){.grid,.grid3{grid-template-columns:1fr}.v{font-size:16px}#map{height:290px}}
+
+.history-bar{display:flex;flex-wrap:wrap;align-items:center;gap:6px;margin:4px 0 8px}
+.history-lbl{font-size:11px;color:var(--muted)}
+.history-chip{display:inline-flex;align-items:center;gap:4px;padding:4px 9px;border-radius:999px;font-size:11px;background:#0b1526;color:var(--text);border:1px solid var(--line);cursor:pointer;max-width:240px;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+.history-chip:hover{border-color:var(--accent);color:var(--accent)}
+.fav-star{background:transparent;border:0;color:var(--muted);cursor:pointer;padding:0 2px;font-size:12px;line-height:1}
+.fav-star.active{color:var(--warn)}
+.fav-star:hover{color:var(--warn)}
+
+.ver-chip{
+  width:auto;margin:0;padding:3px 8px;border-radius:999px;
+  font-size:11px;font-weight:600;letter-spacing:.2px;
+  background:#17253b;color:var(--muted);border:1px solid var(--line);
+  cursor:pointer;transition:.15s;
+}
+.ver-chip:hover{border-color:var(--accent);color:var(--accent)}
+.ver-modal-backdrop{
+  position:fixed;inset:0;z-index:10050;background:rgba(5,10,18,.78);
+  display:flex;align-items:center;justify-content:center;padding:16px;
+  backdrop-filter:blur(4px);
+}
+.ver-modal-backdrop.hidden{display:none !important}
+.ver-modal{
+  width:100%;max-width:520px;max-height:82vh;overflow-y:auto;
+  background:#121d30;border:1px solid var(--accent);border-radius:16px;
+  padding:18px;box-shadow:0 18px 50px rgba(0,0,0,.55);color:var(--text);
+}
+.ver-modal-head{
+  display:flex;align-items:center;justify-content:space-between;gap:10px;
+  padding-bottom:10px;margin-bottom:12px;border-bottom:1px solid var(--line);
+}
+.ver-modal-head h3{margin:0;font-size:16px;color:var(--accent)}
+.ver-close-btn{
+  width:auto;margin:0;padding:5px 10px;border-radius:8px;font-size:12px;
+  background:var(--panel2);color:var(--text);border:1px solid var(--line);cursor:pointer;
+}
+.ver-entry{
+  background:#0b1526;border:1px solid var(--line);border-radius:11px;
+  padding:11px 12px;margin-bottom:9px;
+}
+.ver-entry:last-child{margin-bottom:0}
+.ver-entry-top{display:flex;justify-content:space-between;align-items:center;gap:8px;margin-bottom:5px;flex-wrap:wrap}
+.ver-entry-title{font-weight:750;font-size:13px;color:var(--text)}
+.ver-entry-date{font-size:11px;color:var(--muted)}
+.ver-entry ul{margin:4px 0 0 18px;padding:0;font-size:12px;color:#cbd5e1;line-height:1.5}
+
+.card-collapse > summary{
+  list-style:none;cursor:pointer;font-size:16px;font-weight:700;
+  display:flex;align-items:center;justify-content:space-between;gap:8px;flex-wrap:wrap;
+  margin:0;user-select:none;
+}
+.card-collapse > summary::-webkit-details-marker{display:none}
+.card-collapse > summary::before{
+  content:'▸';color:var(--accent);font-size:14px;margin-right:6px;transition:transform .15s;
+}
+.card-collapse[open] > summary::before{content:'▾'}
+.card-collapse[open] > summary{margin-bottom:12px}
+.sub-collapse > summary{
+  list-style:none;cursor:pointer;font-size:13px;font-weight:700;color:var(--accent);
+  display:flex;align-items:center;gap:6px;user-select:none;margin:0;
+}
+.sub-collapse > summary::-webkit-details-marker{display:none}
+.sub-collapse > summary::before{content:'▸';font-size:12px;color:var(--accent)}
+.sub-collapse[open] > summary::before{content:'▾'}
+.sub-collapse[open] > summary{margin-bottom:8px}
+
+/* === ТАБЛИЦЯ ВИДИМОСТІ ПОГОДИННО === */
+.vis-forecast-box{
+  margin-top:14px;padding-top:12px;border-top:1px solid var(--line);
+}
+.vis-table-wrap{
+  margin-top:10px;overflow-x:auto;border:1px solid var(--line);border-radius:10px;background:#0b1526;
+}
+.vis-table{
+  width:100%;border-collapse:collapse;font-size:12px;text-align:left;min-width:440px;
+}
+.vis-table th{
+  background:#17253b;color:var(--muted);font-weight:700;padding:9px 10px;
+  border-bottom:1px solid var(--line);white-space:nowrap;font-size:11px;letter-spacing:.2px;
+}
+.vis-table td{
+  padding:8px 10px;border-bottom:1px solid rgba(41,59,85,.55);color:var(--text);vertical-align:middle;
+}
+.vis-table tr:last-child td{border-bottom:0}
+.vis-table tr:hover td{background:rgba(23,37,59,.45)}
+.vis-pill{
+  display:inline-block;padding:3px 8px;border-radius:999px;font-size:11px;font-weight:700;white-space:nowrap;
+}
+.vis-pill.good{background:rgba(91,227,125,.14);color:var(--ok);border:1px solid rgba(91,227,125,.35)}
+.vis-pill.warn{background:rgba(243,201,105,.16);color:var(--warn);border:1px solid rgba(243,201,105,.4)}
+.vis-pill.bad{background:rgba(255,107,107,.16);color:var(--danger);border:1px solid rgba(255,107,107,.45)}
+.vis-trend{font-size:11px;font-weight:600;white-space:nowrap}
+.vis-trend.down{color:var(--danger)}
+.vis-trend.up{color:var(--ok)}
+.vis-trend.flat{color:var(--muted)}
+
+
+.range-ring-label{
+  background:rgba(11,18,32,0.82);color:#45c6b0;border:1px solid rgba(69,198,176,0.45);
+  border-radius:999px;padding:1px 6px;font-size:10px;font-weight:700;
+  white-space:nowrap;pointer-events:none;box-shadow:0 1px 4px rgba(0,0,0,0.45);
+}
+.wind-vec-box{
+  margin-top:6px;padding:7px 9px;border-radius:8px;
+  background:rgba(69,198,176,.08);border:1px solid rgba(69,198,176,.32);
+  font-size:11.5px;line-height:1.45;
+}
+.flight-map-label{
+  background:rgba(11,18,32,0.88);
+  color:#edf4ff;
+  border:1px solid rgba(69,198,176,0.55);
+  border-radius:7px;
+  padding:4px 7px;
+  font-size:10px;
+  line-height:1.35;
+  white-space:nowrap;
+  pointer-events:none;
+  box-shadow:0 2px 8px rgba(0,0,0,0.5);
+  backdrop-filter:blur(4px);
+}
+.flight-map-label b{color:#45c6b0}
+.flight-map-label .fml-warn{color:#f3c969}
+.flight-map-label .fml-err{color:#ff6b6b}
+.flight-map-label .fml-ok{color:#5be37d}
+.relay-box{
+  margin-top:6px;padding:7px 9px;border-radius:8px;
+  background:rgba(139,124,255,.10);border:1px solid rgba(139,124,255,.4);
+  font-size:11.5px;line-height:1.45;
+}
+</style>
+</head>
+<body><main>
+<header>
+  <div style="display:flex;align-items:baseline;justify-content:space-between;gap:8px;flex-wrap:wrap">
+    <h1>◉ TERRAIN SCANNER PRO</h1>
+    <button type="button" id="verBtn" class="ver-chip" title="Натисніть, щоб переглянути історію версій">v2.42 · 21.12.2026</button>
+  </div>
+  <div class="sub">Viewshed + 60% Френель · 360° · Пошук НП · Гібрид (вулиці + супутник) · Вітер, опади, туман, видимість для польоту</div>
+</header>
+
+<details class="card card-collapse" open>
+  <summary>
+    <span>01 / Інтерактивна карта · Пошук НП · Режим кліку</span>
+    <span class="badge" id="mapLayerBadge">Топографічна</span>
+  </summary>
+  <button id="scanBtn" style="margin:0 0 10px">СКАНУВАТИ ВІД СПОСТЕРІГАЧА</button>
+
+  <div class="search-row">
+    <input id="placeSearchInput" placeholder="Пошук населеного пункту (напр. Зміїв, Чугуїв, Львів)..." autocomplete="off">
+    <button type="button" id="placeSearchBtn">Знайти</button>
+  </div>
+  <div id="searchResults" class="search-results hidden"></div>
+  <div id="searchHistoryBar" class="history-bar hidden"></div>
+
+  <details class="auto-box sub-collapse" style="margin:8px 0 12px" open>
+    <summary>📍 Координати спостерігача (Точка А)</summary>
+  <div class="tabs">
+    <button type="button" class="tab active" id="tabMgrs">MGRS</button>
+    <button type="button" class="tab" id="tabLatLon">Lat / Lon (WGS84)</button>
+  </div>
+
+  <div id="mgrsBox">
+    <label for="mgrs">Координата спостерігача (центр) у MGRS</label>
+    <input id="mgrs" placeholder="Напр. 37U DQ 12345 67890" autocomplete="off" value="37U DQ 12345 67890">
+    <div id="mgrsError" class="hidden" style="color:var(--danger);font-size:12px;margin-top:4px"></div>
+    <p class="note">Підтримується стандартний MGRS (зона, смуга, квадрат 100 км, Easting/Northing 2–10 цифр).</p>
+  </div>
+
+  <div id="latLonBox" class="hidden">
+    <div class="grid">
+      <div><label for="lat">Широта (Lat)</label><input id="lat" type="number" step="any" placeholder="Напр. 49.8419"></div>
+      <div><label for="lon">Довгота (Lon)</label><input id="lon" type="number" step="any" placeholder="Напр. 24.0315"></div>
+    </div>
+  </div>
+  <div id="coordHistoryBar" class="history-bar hidden"></div>
+  </details>
+
+  <div class="az-btns" style="margin-bottom:8px">
+    <button type="button" class="small-btn active" id="clickModeObsBtn">👁️ Клік = Спостерігач (А)</button>
+    <button type="button" class="small-btn" id="clickModeTargetBtn">🎯 Клік = Ціль / Точка Б (профіль А→Б)</button>
+    <button type="button" class="small-btn hidden" id="clearTargetBtn">✕ Скинути ціль Б</button>
+    <button type="button" class="small-btn active" id="toggleRangeRingsBtn">⭕ Кільця: 500м / 1 / 2 / 5 км</button>
+  </div>
+
+  <div class="map-container" id="mapWrap">
+    <div id="map"></div>
+    <div id="zoomPill" class="zoom-pill">Z11</div>
+    <button type="button" class="fs-btn" id="fsBtn">⛶ На весь екран</button>
+    <div class="map-bar">
+      <button type="button" class="secondary" id="layerTopo">Топографічна</button>
+      <button type="button" class="secondary" id="layerSat">Супутник (Esri)</button>
+      <button type="button" class="secondary" id="layerSatHD">Супутник HD (Google)</button>
+      <button type="button" class="secondary" id="layerHybrid">Гібрид (Google)</button>
+      <button type="button" class="secondary" id="layerOsm">Схема (OSM)</button>
+    </div>
+  </div>
+
+  <div class="prof-leg" style="margin-top:8px">
+    <span><i class="dot" style="background:#5be37d"></i>Пунктир: LOS і F1 відкриті</span>
+    <span><i class="dot" style="background:#f3c969"></i>Пунктир: тінь F1</span>
+    <span><i class="dot" style="background:#ff6b6b"></i>Пунктир і мітки: LOS ПЕРЕКРИТО</span>
+  </div>
+
+  <p class="note">Порада: для назв вулиць, доріг і будинків поверх супутника увімкніть <b>«Гібрид (Google)»</b> (зум до Z22).</p>
+</details>
+
+<!-- 02 / Зона сканування (за замовчуванням згорнуто) -->
+<details class="card card-collapse">
+  <summary><span>02 / Зона сканування</span></summary>
+
+  <!-- Приховані налаштування за замовчуванням (Коло, Метри, 7x7) -->
+  <div class="hidden">
+    <select id="shape"><option value="circle" selected>Коло</option></select>
+    <select id="unit"><option value="m" selected>Метри</option></select>
+    <select id="gridSize">
+      <option value="5">5 × 5 (25 точок)</option>
+      <option value="7" selected>7 × 7 (49 точок)</option>
+      <option value="9">9 × 9 (81 точка)</option>
+    </select>
+    <input id="length" type="number" min="50" step="any" value="2000">
+    <input id="width" type="number" min="50" step="any" value="2000">
+  </div>
+
+  <div id="circle">
+    <label for="diameter">Діаметр, м</label>
+    <input id="diameter" type="number" min="50" step="any" value="2000">
+  </div>
+</details>
+
+<!-- 03 / Параметри спостерігача і радіолінку (за замовчуванням згорнуто) -->
+<details class="card card-collapse">
+  <summary><span>03 / Параметри спостерігача і радіолінку</span></summary>
+  <div class="grid3">
+    <div><label for="obsH">Висота спостерігача, м</label><input id="obsH" type="number" min="0" step="any" value="3"></div>
+    <div><label for="tgtH">Висота цілі / БпЛА, м</label><input id="tgtH" type="number" min="0" step="any" value="50"></div>
+    <div>
+      <label for="freq">Частота (МГц)</label>
+      <select id="freq">
+        <option value="433">433 МГц</option>
+        <option value="900">900 МГц</option>
+        <option value="2400" selected>2400 МГц (2.4 ГГц)</option>
+        <option value="5800">5800 МГц (5.8 ГГц)</option>
+      </select>
+    </div>
+  </div>
+
+  <!-- Приховані значення за замовчуванням: 60% F1, 16 напрямків, Автопошук 300 м / 12 точок -->
+  <div class="hidden">
+    <select id="fresnelReq">
+      <option value="0">0% (лише геометрія LOS)</option>
+      <option value="0.6" selected>60% F1 (стандарт зв'язку)</option>
+      <option value="1">100% F1 (повна зона)</option>
+    </select>
+    <select id="radialRays">
+      <option value="16" selected>16 напрямків (по 22.5°)</option>
+      <option value="24">24 напрямки (по 15°)</option>
+    </select>
+    <input id="searchRadius" type="number" min="50" max="5000" step="25" value="300">
+    <select id="searchCandidates">
+      <option value="8">8 точок по колу (швидко)</option>
+      <option value="12" selected>12 точок по колу + центр</option>
+      <option value="16">16 точок по колу + центр</option>
+    </select>
+    <button type="button" id="autoBestSpotBtn">⚡ ЗНАЙТИ НАЙКРАЩУ ТОЧКУ</button>
+    <button type="button" id="undoSpotBtn">↩ Повернути попередню точку</button>
+  </div>
+
+  <!-- Згорнутий блок вибору моделі погоди (за замовчуванням ECMWF IFS (Європа), можна розгорнути) -->
+  <details class="auto-box sub-collapse" style="margin-top:10px">
+    <summary>🌐 Модель / гідрометцентр погоди <span class="badge" id="wxModelBadge" style="margin-left:auto">ECMWF IFS (Європа)</span></summary>
+    <div class="az-btns" style="margin-top:8px">
+      <button type="button" class="small-btn" data-wxmodel="ensemble">Ансамбль (медіана)</button>
+      <button type="button" class="small-btn" data-wxmodel="best_match">Open-Meteo (Best)</button>
+      <button type="button" class="small-btn" data-wxmodel="icon_seamless">DWD ICON (Німеччина)</button>
+      <button type="button" class="small-btn active" data-wxmodel="ecmwf_ifs025">ECMWF IFS (Європа)</button>
+      <button type="button" class="small-btn" data-wxmodel="meteofrance_seamless">Météo-France</button>
+      <button type="button" class="small-btn" data-wxmodel="metno_seamless">MET Norway</button>
+      <button type="button" class="small-btn" data-wxmodel="gfs_seamless">NOAA GFS (США)</button>
+      <button type="button" class="small-btn" data-wxmodel="gem_seamless">CMC GEM (Канада)</button>
+      <button type="button" class="small-btn" data-wxmodel="ukmo_seamless">UK Met Office</button>
+      <button type="button" class="small-btn" data-wxmodel="jma_seamless">JMA (Японія)</button>
+    </div>
+    <div id="wxModelHint" class="note" style="margin-top:6px">Активний: <b>ECMWF IFS (Європа)</b> — у попапах і панелях також видно всі моделі окремо.</div>
+  </details>
+
+  <div class="auto-box hidden" style="margin-top:10px">
+    <div style="font-size:13px;font-weight:700;color:var(--accent)">🔭 Видимість за орієнтирами (окремо від прогнозу)</div>
+    <div class="az-btns" style="margin-top:8px">
+      <button type="button" class="small-btn active" id="lmAutoBtn">Авто (не задано)</button>
+      <button type="button" class="small-btn" id="lmClearBtn">✅ Орієнтири чіткі</button>
+      <button type="button" class="small-btn" id="lmEdgeBtn">☁️ Край хмарності на висоті</button>
+      <button type="button" class="small-btn" id="lmLowBtn">⛔ Орієнтири зникають</button>
+    </div>
+    <div class="grid" style="margin-top:8px">
+      <div>
+        <label for="hoverAltInput">Висота зависання контролю, м</label>
+        <input id="hoverAltInput" type="number" min="10" max="500" step="10" value="100">
+      </div>
+      <div>
+        <label for="landmarkNoteInput">Орієнтир / примітка</label>
+        <input id="landmarkNoteInput" placeholder="Напр. вежа 1.5 км, лісосмуга 800 м">
+      </div>
+    </div>
+    <div id="metarBar" class="note" style="margin-top:8px">METAR: очікування координат (найближчий аеродром)...</div>
+  </div>
+
+  <div class="toolbar-row">
+    <button type="button" class="secondary" id="exportJsonBtn">ЕКСПОРТ JSON</button>
+    <button type="button" class="secondary" id="exportCsvBtn">ЕКСПОРТ CSV</button>
+    <button type="button" class="secondary" id="clearBtn">ОЧИСТИТИ</button>
+  </div>
+  <div id="status" class="status hidden"></div>
+</details>
+
+<!-- ОКРЕМИЙ РОЗДІЛ: WEATHER INTELLIGENCE PRO · НАЗЕМНА ПОГОДА (за замовчуванням згорнуто) -->
+<details class="card card-collapse" id="weatherIntelligenceBox" style="border-color:rgba(69,198,176,.45)">
+  <summary>
+    <span>🌦 WEATHER INTELLIGENCE PRO · НАЗЕМНА ПОГОДА</span>
+    <span class="badge" id="wiFreshness">Дані ще не завантажені</span>
+  </summary>
+  <p class="note">Окремий огляд погоди біля поверхні: прогнозна модель Open-Meteo. Не є локальним вимірюванням; фактичні умови можуть відрізнятися.</p>
+  <button type="button" class="secondary" id="wiRefreshBtn">ОНОВИТИ ПОГОДУ ДЛЯ ВВЕДЕНИХ КООРДИНАТ</button>
+  <div id="wiStatus" class="note" aria-live="polite">Очікування запиту.</div>
+  <div class="metrics" id="wiMetrics" style="margin-top:10px">
+    <div class="metric"><div class="k">Температура</div><div class="v" id="wiTemp">—</div></div>
+    <div class="metric"><div class="k">Вологість</div><div class="v" id="wiHumidity">—</div></div>
+    <div class="metric"><div class="k">Хмарність</div><div class="v" id="wiCloud">—</div></div>
+    <div class="metric"><div class="k">Вітер біля поверхні</div><div class="v" id="wiWind">—</div></div>
+    <div class="metric"><div class="k">Пориви</div><div class="v" id="wiGust">—</div></div>
+    <div class="metric"><div class="k">Тиск</div><div class="v" id="wiPressure">—</div></div>
+  </div>
+  <div id="wiTimestamp" class="note">Час прогнозу: —</div>
+
+  <!-- АКУРАТНА ТАБЛИЧКА: ВИДИМІСТЬ ДЛЯ ПОЛЬОТУ ПОГОДИННО (3, 6, 12, 24 ГОД) -->
+  <div class="vis-forecast-box">
+    <div style="display:flex;justify-content:space-between;align-items:center;gap:8px;flex-wrap:wrap">
+      <div style="font-size:13px;font-weight:700;color:var(--accent)">👁️ Видимість для польоту (погодинно)</div>
+      <div class="az-btns" id="visRangeBtns">
+        <button type="button" class="small-btn" data-vis-hours="3">3 год</button>
+        <button type="button" class="small-btn active" data-vis-hours="6">6 год</button>
+        <button type="button" class="small-btn" data-vis-hours="12">12 год</button>
+        <button type="button" class="small-btn" data-vis-hours="24">24 год</button>
+      </div>
+    </div>
+    <div class="vis-table-wrap">
+      <table class="vis-table" aria-label="Погодинний прогноз видимості для польоту">
+        <thead>
+          <tr>
+            <th>Час</th>
+            <th>Видимість</th>
+            <th>Статус для польоту</th>
+            <th>Тенденція</th>
+            <th>Умови / туман</th>
+          </tr>
+        </thead>
+        <tbody id="wiVisTableBody">
+          <tr><td colspan="5" style="color:var(--muted);text-align:center;padding:12px">Натисніть «ОНОВИТИ ПОГОДУ» або оберіть точку А на карті.</td></tr>
+        </tbody>
+      </table>
+    </div>
+  </div>
+</details>
+
+<details class="card card-collapse">
+  <summary>
+    <span>04 / Результат сканування та профілі рельєфу</span>
+    <span class="badge" id="modeBadge">очікування</span>
+  </summary>
+  <p id="empty" class="note">Задайте координати спостерігача (центр), розміри ділянки та натисніть «СКАНУВАТИ ВІД СПОСТЕРІГАЧА».</p>
+
+  <div id="output" class="hidden">
+    <div class="metrics">
+      <div class="metric"><div class="k">Спостерігач (MGRS / висота)</div><div class="v" id="centerOut">—</div></div>
+      <div class="metric"><div class="k">Видимість (LOS / з урахуванням F1)</div><div class="v" id="viewshedOut">—</div></div>
+      <div class="metric"><div class="k">Найкращі / гірші азимути (360°)</div><div class="v" id="azimuthOut">—</div></div>
+      <div class="metric"><div class="k">Перепад висот (ΔH)</div><div class="v" id="dhOut">—</div></div>
+      <div class="metric"><div class="k">Мін / Макс висота (м)</div><div class="v" id="minMaxOut">—</div></div>
+      <div class="metric"><div class="k">Макс. ухил (Slope)</div><div class="v" id="slopeOut">—</div></div>
+      <div class="metric"><div class="k">Середня кривизна (∇²z)</div><div class="v" id="curvOut">—</div></div>
+      <div class="metric"><div class="k">Тип форми рельєфу</div><div class="v" id="typeOut">—</div></div>
+      <div class="metric"><div class="k">Кривизна Землі (sagitta)</div><div class="v" id="earthOut">—</div></div>
+      <div class="metric"><div class="k">Макс. радіус зони Френеля (F1)</div><div class="v" id="fresnelOut">—</div></div>
+      <div class="metric"><div class="k">Радіогоризонт (k=4/3, А↔Б)</div><div class="v" id="radioHorizonOut">—</div></div>
+      <div class="metric"><div class="k">Висота «зависання» ретранслятора</div><div class="v" id="relayHoverOut">—</div></div>
+    </div>
+
+    <div class="canvas-wrap">
+      <div class="k" style="margin-bottom:6px">Теплокарта висот + <b>ОКО (центр)</b>. Зелена рамка = чистий зв'язок, жовта = тінь F1, червона = тінь LOS</div>
+      <canvas id="heatmap" width="700" height="320"></canvas>
+      <div class="grad-bar"></div>
+      <div class="legend"><span id="legMin">Мін: — м</span><span id="legMid">Сер: — м</span><span id="legMax">Макс: — м</span></div>
+    </div>
+
+    <div class="canvas-wrap">
+      <div class="k" style="margin-bottom:6px">Круговий огляд 360° — <b>клікніть або тягніть</b>, щоб повернути радіальний профіль на потрібний азимут</div>
+      <canvas id="polarCanvas" width="700" height="260"></canvas>
+    </div>
+
+    <div class="canvas-wrap">
+      <div class="k" style="margin-bottom:4px">
+        Профіль рельєфу: <span class="badge" id="profModeBadge">360° Азимут</span> <span class="badge" id="azBadge">0° (Пн)</span>
+      </div>
+      <div class="az-controls" id="azControlsRow">
+        <div class="az-slider-wrap">
+          <span class="k">0°</span>
+          <input type="range" id="azSlider" min="0" max="359" value="0">
+          <span class="k">359°</span>
+        </div>
+        <div class="az-btns">
+          <button type="button" class="small-btn" data-az="0">Пн 0°</button>
+          <button type="button" class="small-btn" data-az="90">Сх 90°</button>
+          <button type="button" class="small-btn" data-az="180">Пд 180°</button>
+          <button type="button" class="small-btn" data-az="270">Зх 270°</button>
+          <button type="button" class="small-btn" id="autoScan360Btn">🔄 Авто 360°</button>
+        </div>
+      </div>
+      <canvas id="profile" width="700" height="255"></canvas>
+      <div class="prof-leg">
+        <span><i class="dot" style="background:#45c6b0"></i>Рельєф</span>
+        <span><i class="dot" style="background:#5be37d"></i>LOS відкритий</span>
+        <span><i class="dot" style="background:#ff6b6b"></i>LOS перекритий</span>
+        <span><i class="dot" style="background:#f3c969"></i>Межа зони Френеля</span>
+      </div>
+      <div id="pickInfo" class="pick-info dark-panel hidden"></div>
+    </div>
+
+    <p class="note" id="summary"></p>
+  </div>
+</details>
+
+<footer>
+  Локальні обчислення у браузері · Leaflet + Open-Meteo Elevation &amp; Weather API + Nominatim OSM + localStorage<br>
+  © 2026 Всі права захищені | РОЗРОБИВ: НАКОНЕЧНИЙ ВОЛОДИМИР МИХАЙЛОВИЧ «БАРС»
+</footer>
+</main>
+
+<!-- КОМПАКТНИЙ НАПІВПРОЗОРИЙ ВІДЖЕТ РОЗУМНОГО РАДНИКА -->
+
+<div id="verModalBackdrop" class="ver-modal-backdrop hidden" role="dialog" aria-modal="true" aria-labelledby="verModalTitle">
+  <div class="ver-modal">
+    <div class="ver-modal-head">
+      <h3 id="verModalTitle">Історія версій TERRAIN SCANNER PRO</h3>
+      <button type="button" id="verCloseBtn" class="ver-close-btn">✕ Закрити</button>
+    </div>
+    <div class="ver-entry" style="border-color:rgba(69,198,176,.5)">
+      <div class="ver-entry-top">
+        <span class="ver-entry-title">v2.35 <span class="badge ok">поточна</span></span>
+        <span class="ver-entry-date">20.12.2026</span>
+      </div>
+      <ul>
+        <li>Блоки <b>02 / Зона сканування</b> та <b>03 / Параметри спостерігача і радіолінку</b> тепер згорнуті за замовчуванням.</li>
+        <li>Блок <b>WEATHER INTELLIGENCE PRO · НАЗЕМНА ПОГОДА</b> винесено в окрему згорнуту картку (за замовчуванням згорнуто).</li>
+        <li>Додано акуратну табличку <b>«Видимість для польоту (погодинно)»</b> з вибором горизонту <b>3, 6, 12, 24 години</b> (статус: добра / помірна / погана, тенденція: погіршується / покращується / стабільно, туман та опади).</li>
+      </ul>
+    </div>
+    <div class="ver-entry">
+      <div class="ver-entry-top">
+        <span class="ver-entry-title">v2.34</span>
+        <span class="ver-entry-date">20.12.2026</span>
+      </div>
+      <ul>
+        <li>Виправлено підпис під точкою на карті (А→Б): тепер ретранслятор, радіогоризонт і вітер відносно траси розраховуються автоматично й гарантовано оновлюються.</li>
+        <li>Очищено розділ <b>02 / Зона сканування</b>: залишено видимим тільки <b>Діаметр</b>, інші параметри (Коло, Метри, 7×7) працюють за замовчуванням у фоні.</li>
+        <li>Приховано за замовчуванням 60% F1, 16 напрямків 360° та Автопошук (300 м / 12 точок).</li>
+        <li>Вибір моделі погоди згорнуто (активна за замовчуванням <b>ECMWF IFS (Європа)</b>) з можливістю розгорнути при потребі.</li>
+        <li>Погода <b>WEATHER INTELLIGENCE PRO</b> завантажується автоматично при виборі точки А на карті.</li>
+      </ul>
+    </div>
+    <div class="ver-entry">
+      <div class="ver-entry-top">
+        <span class="ver-entry-title">v2.33</span>
+        <span class="ver-entry-date">19.12.2026</span>
+      </div>
+      <ul>
+        <li>Додано <b>радіогоризонт та висоту «зависання» під ретранслятор</b> (з урахуванням кривизни Землі <i>k=4/3</i>, рельєфу А→Б та 60% F1).</li>
+        <li>Додано <b>кільцеві мітки дистанції на карті</b> (500 м / 1 км / 2 км / 5 км) навколо спостерігача (А).</li>
+        <li>Додано <b>прив’язку вітру до напрямку А→Б</b> (зустрічний/попутний, боковий та рекомендація щодо повернення АКБ).</li>
+      </ul>
+    </div>
+  </div>
+</div>
+
+<script>
+const $ = id => document.getElementById(id);
+const R_EARTH = 6371000;
+const STORAGE_KEY = 'terrain_scanner_pro_v2_9_state';
+const DEM_CACHE_KEY = 'terrain_scanner_dem_cache_v2';
+const PLACE_CACHE_KEY = 'terrain_scanner_place_cache_v1';
+const WEATHER_CACHE_KEY = 'terrain_scanner_weather_cache_v10_r2';
+const WEATHER_TTL_MS = 60 * 1000;
+
+let coordMode = 'mgrs';
+let mapClickMode = 'obs';
+let map = null, marker = null, zoneLayer = null, currentTileLayer = null;
+let targetMarker = null, linkGroupLayer = null, pickMarker = null, poiMarkers = [];
+let rangeRingsLayer = null, showRangeRings = true;
+let flightLabelMarker = null, showFlightLabel = true;
+let lastFlightTrackInfo = null;
+let scanState = null, lastPicked = null, pois = [];
+let targetPoint = null;
+let previousSpot = null;
+let currentAzimuth = 0;
+let auto360Timer = null;
+let activeProfileData = null;
+let popupSeq = 0;
+let manualFogOverride = 'auto';
+let landmarkVisMode = 'auto';
+let landmarkHoverAltM = 100;
+let selectedWeatherModel = 'ecmwf_ifs025';
+let currentMapLayerType = 'topo';
+let latestWeatherIntel = { tempC: null, dewC: null, rh: null, wind: null, gust: null, precip: null, visM: null, cloudBaseM: null, wmo: null };
+
+// Стан погодинної видимості
+let wiHourlyVisibilityRows = [];
+let wiSelectedVisHours = 6;
+
+const WX_MODEL_LABELS = {
+  ensemble: 'Ансамбль (медіана)',
+  best_match: 'Open-Meteo (Best)',
+  icon_seamless: 'DWD ICON (Німеччина)',
+  ecmwf_ifs025: 'ECMWF IFS (Європа)',
+  meteofrance_seamless: 'Météo-France',
+  metno_seamless: 'MET Norway',
+  gfs_seamless: 'NOAA GFS (США)',
+  gem_seamless: 'CMC GEM (Канада)',
+  ukmo_seamless: 'UK Met Office',
+  jma_seamless: 'JMA (Японія)'
+};
+const WX_MODELS_LIST = [
+  'best_match', 'icon_seamless', 'ecmwf_ifs025', 'meteofrance_seamless', 'metno_seamless',
+  'gfs_seamless', 'gem_seamless', 'ukmo_seamless', 'jma_seamless'
+];
+
+function fmt(n, d = 2){
+  return new Intl.NumberFormat('uk-UA', {maximumFractionDigits: d}).format(n);
+}
+
+function escapeAttr(str){
+  return String(str || '').replace(/&/g,'&amp;').replace(/"/g,'&quot;').replace(/'/g,'&#39;').replace(/</g,'&lt;').replace(/>/g,'&gt;');
+}
+
+function azLabel(az){
+  const a = ((Math.round(az) % 360) + 360) % 360;
+  const dirs = ['Пн','Пн-Сх','Сх','Пд-Сх','Пд','Пд-Зх','Зх','Пн-Зх'];
+  const dir = dirs[Math.round(a / 45) % 8];
+  return `${a}° (${dir})`;
+}
+
+function getUavHeight(){
+  const v = parseFloat($('tgtH').value);
+  return (Number.isFinite(v) && v >= 0) ? v : 50;
+}
+
+function setStatus(msg, isErr = false){
+  const el = $('status');
+  el.textContent = msg;
+  el.classList.remove('hidden');
+  el.style.borderColor = isErr ? '#ff6b6b' : '#293b55';
+  el.style.color = isErr ? '#ff9b9b' : '#edf4ff';
+}
+
+// === РАДІОГОРИЗОНТ, РЕЙТРАНСЛЯТОР (ЗАВИСАННЯ), ВІТЕР А->Б ТА КІЛЬЦЯ ДИСТАНЦІЇ ===
+function calcRadioHorizonKm(hObsM, hTgtM){
+  const h1 = Math.max(0, Number(hObsM) || 0);
+  const h2 = Math.max(0, Number(hTgtM) || 0);
+  return 4.12 * (Math.sqrt(h1) + Math.sqrt(h2));
+}
+
+function calcRequiredRelayHeight(samples, obsElev, endElev, totalDist, mult, lambda){
+  if(!Array.isArray(samples) || samples.length < 3 || totalDist <= 1){
+    return { extraH: 0, hoverAGL: 0, needRelay: false };
+  }
+  let maxNeededObsExtra = 0, maxNeededTgtExtra = 0;
+  for(let i = 1; i < samples.length - 1; i++){
+    const s = samples[i];
+    const t = s.t;
+    const d1 = s.dist, d2 = Math.max(0, totalDist - d1);
+    const earthDrop = (d1 * d2) / (2 * R_EARTH);
+    const f1 = Math.sqrt((lambda * d1 * d2) / totalDist);
+    const reqLosAtI = s.z + mult * f1;
+    const curLosAtI = obsElev + (endElev - obsElev) * t - earthDrop;
+    const deficit = reqLosAtI - curLosAtI;
+    if(deficit > 0){
+      maxNeededTgtExtra = Math.max(maxNeededTgtExtra, deficit / t);
+      const extraObs = deficit / Math.max(0.05, (1 - t));
+      if(extraObs > maxNeededObsExtra){ maxNeededObsExtra = extraObs; }
+    }
+  }
+  const needRelay = maxNeededObsExtra > 0.5;
+  const hoverAGL = needRelay ? Math.ceil((maxNeededObsExtra + 5) / 5) * 5 : 0;
+  const droneUp = needRelay ? Math.ceil((maxNeededTgtExtra + 5) / 5) * 5 : 0;
+  return { extraH: maxNeededObsExtra, hoverAGL, needRelay, droneUp };
+}
+
+function calcWindRelativeToTrack(windSpeed, windFromDeg, trackAzDeg){
+  if(!Number.isFinite(windSpeed) || !Number.isFinite(windFromDeg) || !Number.isFinite(trackAzDeg)){
+    return null;
+  }
+  const diffRad = (windFromDeg - trackAzDeg) * Math.PI / 180;
+  const headwind = windSpeed * Math.cos(diffRad);
+  const crosswind = windSpeed * Math.sin(diffRad);
+  const headAbs = Math.abs(headwind);
+  const crossAbs = Math.abs(crosswind);
+  const isHead = headwind >= 0.4;
+  const isTail = headwind <= -0.4;
+  const labelHead = isHead ? `Зустрічний ${fmt(headAbs, 1)} м/с` : (isTail ? `Попутний ${fmt(headAbs, 1)} м/с` : 'Майже без повздовжнього');
+  const labelCross = crossAbs < 0.4 ? 'бокового майже немає' : (crosswind > 0 ? `боковий справа ${fmt(crossAbs, 1)} м/с` : `боковий зліва ${fmt(crossAbs, 1)} м/с`);
+  let returnTip = 'Повернення штатне.';
+  if(isTail && headAbs >= 3.5){
+    returnTip = '⚠️ Туди — попутний, <b>НАЗАД буде зустрічний</b> ' + fmt(headAbs, 1) + ' м/с! Закладайте запас АКБ.';
+  } else if(isHead && headAbs >= 3.5){
+    returnTip = '✅ Туди — зустрічний, <b>назад піджене попутний</b>.';
+  }
+  return { headwind, crosswind, labelHead, labelCross, returnTip, isTail, headAbs };
+}
+
+function drawRangeRings(lat, lon){
+  if(!map) return;
+  if(!rangeRingsLayer) rangeRingsLayer = L.layerGroup().addTo(map);
+  rangeRingsLayer.clearLayers();
+  if(!showRangeRings) return;
+  const rings = [
+    { r: 500,  label: '500 м', color: '#45c6b0', dash: '4, 6', op: 0.55 },
+    { r: 1000, label: '1 км',  color: '#45c6b0', dash: '6, 6', op: 0.65 },
+    { r: 2000, label: '2 км',  color: '#f3c969', dash: '6, 6', op: 0.55 },
+    { r: 5000, label: '5 км',  color: '#8b7cff', dash: '8, 6', op: 0.50 }
+  ];
+  rings.forEach(item => {
+    L.circle([lat, lon], {
+      radius: item.r,
+      color: item.color,
+      weight: 1.5,
+      opacity: item.op,
+      fill: false,
+      dashArray: item.dash,
+      interactive: false
+    }).addTo(rangeRingsLayer);
+    const labelPt = offsetLatLon(lat, lon, item.r, 0);
+    L.marker([labelPt.lat, labelPt.lon], {
+      interactive: false,
+      icon: L.divIcon({
+        className: '',
+        html: `<span class="range-ring-label">${item.label}</span>`,
+        iconSize: [44, 16],
+        iconAnchor: [22, 8]
+      })
+    }).addTo(rangeRingsLayer);
+  });
+}
+
+// === ОЦІНКА ВИСОТИ ХМАР (LCL) ===
+function estimateCloudBaseM(tempC, dewC, lowCloud = null, baseElevM = null){
+  if(!Number.isFinite(tempC) || !Number.isFinite(dewC)) return null;
+  const spread = Math.max(0, tempC - dewC);
+  const aglM = Math.round(125 * spread);
+  const mslM = (typeof baseElevM === 'number' && Number.isFinite(baseElevM))
+    ? Math.round(baseElevM + aglM)
+    : null;
+  return { aglM, mslM, spread, lowCloud: Number.isFinite(lowCloud) ? lowCloud : null };
+}
+
+function formatCloudBaseLine(cb, flightAltM = null){
+  if(!cb || !Number.isFinite(cb.aglM)) return 'н/д';
+  const alt = Number.isFinite(flightAltM) ? flightAltM : getUavHeight();
+  const margin = cb.aglM - alt;
+  let tag = '';
+  if(cb.aglM <= 100) tag = ' · низько біля землі';
+  else if(margin <= 0) tag = ` · РИЗИК (+${fmt(Math.abs(margin), 0)} м вище краю)`;
+  else tag = ` · запас ${fmt(margin, 0)} м`;
+  return `~${fmt(cb.aglM, 0)} м від землі${tag}`;
+}
+
+// === КОПІЮВАННЯ ТА ПОШИРЕННЯ (ТІЛЬКИ ЧИСТИЙ MGRS) ===
+async function copyMgrsOnly(mgrsText){
+  const clean = String(mgrsText || '').trim();
+  if(!clean) return;
+  try {
+    if(navigator.clipboard && window.isSecureContext){
+      await navigator.clipboard.writeText(clean);
+    } else {
+      const ta = document.createElement('textarea');
+      ta.value = clean;
+      ta.style.position = 'fixed';
+      ta.style.left = '-9999px';
+      document.body.appendChild(ta);
+      ta.select();
+      document.execCommand('copy');
+      ta.remove();
+    }
+    setStatus(`Скопійовано MGRS: ${clean}`);
+  } catch {
+    setStatus(`Не вдалося скопіювати автоматично. MGRS: ${clean}`, true);
+  }
+}
+
+async function shareMgrsOnly(mgrsText){
+  const clean = String(mgrsText || '').trim();
+  if(!clean) return;
+  try {
+    if(navigator.share){
+      await navigator.share({ text: clean });
+      setStatus(`Поділено MGRS: ${clean}`);
+    } else {
+      await copyMgrsOnly(clean);
+    }
+  } catch (err) {
+    if(err && err.name !== 'AbortError'){
+      await copyMgrsOnly(clean);
+    }
+  }
+}
+
+window.copyMgrsOnly = copyMgrsOnly;
+window.shareMgrsOnly = shareMgrsOnly;
+
+function mgrsActionsHtml(mgrsStr, chipClass = 'mgrs-chip-dark'){
+  const m = escapeAttr(mgrsStr);
+  return `
+    <div>
+      <span class="${chipClass}" title="Натисніть, щоб скопіювати MGRS" onclick="copyMgrsOnly('${m}')">${m}</span>
+    </div>
+    <div class="coord-actions">
+      <button type="button" onclick="copyMgrsOnly('${m}')">📋 Копіювати</button>
+      <button type="button" onclick="shareMgrsOnly('${m}')">📤 Поділитися</button>
+    </div>
+  `;
+}
+
+// === КЕШ ВИСОТ DEM ===
+function loadDemCache(){
+  try { return JSON.parse(localStorage.getItem(DEM_CACHE_KEY) || '{}'); }
+  catch { return {}; }
+}
+function saveDemCache(cache){
+  try {
+    const entries = Object.entries(cache);
+    if(entries.length > 2500){
+      cache = Object.fromEntries(entries.slice(entries.length - 2500));
+    }
+    localStorage.setItem(DEM_CACHE_KEY, JSON.stringify(cache));
+  } catch {}
+}
+function ptKey(lat, lon){
+  return `${Number(lat).toFixed(5)},${Number(lon).toFixed(5)}`;
+}
+
+async function fetchElevationsRaw(points){
+  const lats = points.map(p => Number(p.lat).toFixed(6)).join(',');
+  const lons = points.map(p => Number(p.lon).toFixed(6)).join(',');
+  const res = await fetch(`https://api.open-meteo.com/v1/elevation?latitude=${lats}&longitude=${lons}`);
+  if(!res.ok) throw new Error('API не відповідає (' + res.status + ')');
+  const data = await res.json();
+  if(!Array.isArray(data.elevation) || data.elevation.length !== points.length){
+    throw new Error('Некоректна відповідь від DEM API');
+  }
+  return data.elevation.map(v => Number(v));
+}
+
+async function fetchElevations(points){
+  const cache = loadDemCache();
+  const missingIdx = [];
+  const missingPts = [];
+  const out = new Array(points.length);
+
+  points.forEach((p, idx) => {
+    const k = ptKey(p.lat, p.lon);
+    if(typeof cache[k] === 'number' && Number.isFinite(cache[k])){
+      out[idx] = cache[k];
+    } else {
+      missingIdx.push(idx);
+      missingPts.push(p);
+    }
+  });
+
+  if(missingPts.length > 0){
+    const fetched = await fetchElevationsRaw(missingPts);
+    fetched.forEach((elev, idx) => {
+      const origI = missingIdx[idx];
+      if(Number.isFinite(elev)){
+        out[origI] = elev;
+        cache[ptKey(points[origI].lat, points[origI].lon)] = elev;
+      } else {
+        out[origI] = NaN;
+      }
+    });
+    saveDemCache(cache);
+  }
+  return out;
+}
+
+async function getPointElevation(lat, lon){
+  try {
+    const res = await fetchElevations([{lat, lon}]);
+    return Number.isFinite(res[0]) ? res[0] : null;
+  } catch {
+    return null;
+  }
+}
+
+// === ЗВОРОТНЕ ГЕОКОДУВАННЯ ===
+function loadPlaceCache(){
+  try { return JSON.parse(localStorage.getItem(PLACE_CACHE_KEY) || '{}'); }
+  catch { return {}; }
+}
+function savePlaceCache(cache){
+  try {
+    const entries = Object.entries(cache);
+    if(entries.length > 800){
+      cache = Object.fromEntries(entries.slice(entries.length - 800));
+    }
+    localStorage.setItem(PLACE_CACHE_KEY, JSON.stringify(cache));
+  } catch {}
+}
+function placeKey(lat, lon){
+  return `${Number(lat).toFixed(3)},${Number(lon).toFixed(3)}`;
+}
+
+async function getPlaceNameShort(lat, lon){
+  const cache = loadPlaceCache();
+  const k = placeKey(lat, lon);
+  if(cache[k]) return cache[k];
+
+  try {
+    const url = `https://nominatim.openstreetmap.org/reverse?format=jsonv2&lat=${Number(lat).toFixed(6)}&lon=${Number(lon).toFixed(6)}&zoom=14&accept-language=uk`;
+    const res = await fetchWithTimeout(url, 3500);
+    if(!res.ok) return 'н/д';
+    const data = await res.json();
+    const a = data.address || {};
+    const primary = a.city || a.town || a.village || a.hamlet || a.suburb || a.municipality || a.county || '';
+    const region = a.state ? a.state.replace(/\s*область$/i, ' обл.') : '';
+    const label = primary ? (region ? `${primary}, ${region}` : primary) : (data.display_name ? data.display_name.split(',').slice(0,2).join(', ') : 'Поза НП');
+    cache[k] = label;
+    savePlaceCache(cache);
+    return label;
+  } catch {
+    return 'н/д';
+  }
+}
+
+// === ПОГОДА ===
+function loadWeatherCache(){
+  try { return JSON.parse(localStorage.getItem(WEATHER_CACHE_KEY) || '{}'); }
+  catch { return {}; }
+}
+function saveWeatherCache(cache){
+  try {
+    const entries = Object.entries(cache);
+    if(entries.length > 300){
+      cache = Object.fromEntries(entries.slice(entries.length - 300));
+    }
+    localStorage.setItem(WEATHER_CACHE_KEY, JSON.stringify(cache));
+  } catch {}
+}
+function weatherKey(lat, lon){
+  return `${Number(lat).toFixed(3)},${Number(lon).toFixed(3)}`;
+}
+
+function interpolateWindVector(levels, targetH){
+  const valid = levels.filter(l => Number.isFinite(l.speed) && Number.isFinite(l.dir)).sort((a,b) => a.h - b.h);
+  if(valid.length === 0) return null;
+  if(targetH <= valid[0].h) return { speed: valid[0].speed, dir: valid[0].dir, sourceH: valid[0].h };
+  if(targetH >= valid[valid.length - 1].h) return { speed: valid[valid.length - 1].speed, dir: valid[valid.length - 1].dir, sourceH: valid[valid.length - 1].h };
+
+  let low = valid[0], high = valid[valid.length - 1];
+  for(let i = 0; i < valid.length - 1; i++){
+    if(targetH >= valid[i].h && targetH <= valid[i+1].h){
+      low = valid[i]; high = valid[i+1]; break;
+    }
+  }
+  const t = (targetH - low.h) / Math.max(1e-6, high.h - low.h);
+  const s1 = low.speed, r1 = low.dir * Math.PI / 180;
+  const s2 = high.speed, r2 = high.dir * Math.PI / 180;
+  const u = (1 - t) * (s1 * Math.sin(r1)) + t * (s2 * Math.sin(r2));
+  const v = (1 - t) * (s1 * Math.cos(r1)) + t * (s2 * Math.cos(r2));
+  return { speed: Math.hypot(u, v), dir: ((Math.atan2(u, v) * 180 / Math.PI) + 360) % 360, sourceH: Math.round(targetH) };
+}
+
+function decodePrecipType(wmo, precipMm){
+  if(wmo === 95 || wmo === 96 || wmo === 99) return 'Гроза';
+  if((wmo >= 71 && wmo <= 77) || wmo === 85 || wmo === 86) return 'Сніг';
+  if(wmo === 56 || wmo === 57 || wmo === 66 || wmo === 67) return 'Крижаний дощ / мряка';
+  if((wmo >= 51 && wmo <= 55) || (wmo >= 61 && wmo <= 65) || (wmo >= 80 && wmo <= 82)) return 'Дощ / мряка';
+  if(precipMm > 0.05) return 'Опади';
+  return 'Без опадів';
+}
+
+function isFogWmo(wmo){
+  return (wmo >= 40 && wmo <= 49);
+}
+
+function pickNearestHourIndex(times, currentTimeStr){
+  if(!Array.isArray(times) || times.length === 0) return 0;
+  if(!currentTimeStr) return 0;
+  const targetMs = Date.parse(currentTimeStr);
+  if(!Number.isFinite(targetMs)){
+    const prefix = currentTimeStr.slice(0, 13);
+    const i = times.findIndex(t => String(t).startsWith(prefix));
+    return i >= 0 ? i : 0;
+  }
+  let bestIdx = 0, bestDiff = Infinity;
+  for(let i = 0; i < times.length; i++){
+    const ms = Date.parse(times[i]);
+    if(Number.isFinite(ms)){
+      const diff = Math.abs(ms - targetMs);
+      if(diff < bestDiff){ bestDiff = diff; bestIdx = i; }
+    }
+  }
+  return bestIdx;
+}
+
+function computeDewPointC(tempC, rh){
+  if(!Number.isFinite(tempC) || !Number.isFinite(rh) || rh <= 0) return NaN;
+  const a = 17.625, b = 243.04;
+  const gamma = Math.log(rh / 100) + (a * tempC) / (b + tempC);
+  return (b * gamma) / (a - gamma);
+}
+
+function estimatePressureFromHeight(heightM){
+  const h = Math.max(0, heightM);
+  return 1013.25 * Math.pow(1 - 2.25577e-5 * h, 5.25588);
+}
+
+function interpolatePressureWind(levels, heightM){
+  const valid = levels.filter(l => Number.isFinite(l.speed) && Number.isFinite(l.dir)).sort((a,b) => b.p - a.p);
+  if(valid.length === 0) return null;
+  const targetP = estimatePressureFromHeight(heightM);
+  if(targetP >= valid[0].p) return { speed: valid[0].speed, dir: valid[0].dir, sourceLabel: `${valid[0].p} hPa` };
+  if(targetP <= valid[valid.length - 1].p) return { speed: valid[valid.length - 1].speed, dir: valid[valid.length - 1].dir, sourceLabel: `${valid[valid.length - 1].p} hPa` };
+  let low = valid[0], high = valid[valid.length - 1];
+  for(let i = 0; i < valid.length - 1; i++){
+    if(targetP <= valid[i].p && targetP >= valid[i+1].p){
+      low = valid[i]; high = valid[i+1]; break;
+    }
+  }
+  const t = (low.p - targetP) / Math.max(1e-6, low.p - high.p);
+  const r1 = low.dir * Math.PI / 180, r2 = high.dir * Math.PI / 180;
+  const u = (1 - t) * (low.speed * Math.sin(r1)) + t * (high.speed * Math.sin(r2));
+  const v = (1 - t) * (low.speed * Math.cos(r1)) + t * (high.speed * Math.cos(r2));
+  return { speed: Math.hypot(u, v), dir: ((Math.atan2(u, v) * 180 / Math.PI) + 360) % 360, sourceLabel: `${Math.round(targetP)} hPa` };
+}
+
+function medianOf(arr){
+  const v = arr.filter(x => typeof x === 'number' && Number.isFinite(x)).sort((a,b) => a - b);
+  if(!v.length) return null;
+  const mid = Math.floor(v.length / 2);
+  return v.length % 2 ? v[mid] : (v[mid - 1] + v[mid]) / 2;
+}
+
+const weatherInflight = new Map();
+
+function fetchWithTimeout(url, ms = 5500){
+  const ctrl = new AbortController();
+  const id = setTimeout(() => ctrl.abort(), ms);
+  return fetch(url, { signal: ctrl.signal }).finally(() => clearTimeout(id));
+}
+
+function pickSeries(obj, baseKey, modelKey){
+  if(!obj) return null;
+  if(modelKey && modelKey !== 'best_match'){
+    const suff = obj[`${baseKey}_${modelKey}`];
+    if(Array.isArray(suff)) return suff;
+  }
+  return obj[baseKey] || null;
+}
+
+function parseWeatherPayload(data, modelKey){
+  const c = data.current || {};
+  const hr = data.hourly || {};
+  const idx = pickNearestHourIndex(hr.time, c.time);
+  const pick = (arr, i) => (Array.isArray(arr) && Number.isFinite(Number(arr[i]))) ? Number(arr[i]) : NaN;
+
+  const tempSeries = pickSeries(hr, 'temperature_2m', modelKey);
+  const rhSeries = pickSeries(hr, 'relative_humidity_2m', modelKey);
+  const dewSeries = pickSeries(hr, 'dew_point_2m', modelKey);
+  const visSeries = pickSeries(hr, 'visibility', modelKey);
+  const wmoSeries = pickSeries(hr, 'weather_code', modelKey);
+
+  const tempHr = pick(tempSeries, idx);
+  const tempC = Number.isFinite(tempHr) ? tempHr : Number(c.temperature_2m);
+  const rhHr = pick(rhSeries, idx);
+  const rh = Number.isFinite(rhHr) ? rhHr : Number(c.relative_humidity_2m);
+  const dewApi = pick(dewSeries, idx);
+  const dewC = Number.isFinite(dewApi) ? dewApi : computeDewPointC(tempC, rh);
+  const spreadC = (Number.isFinite(tempC) && Number.isFinite(dewC)) ? (tempC - dewC) : null;
+  const rawVis = pick(visSeries, idx);
+  const visM = (Number.isFinite(rawVis) && rawVis > 0) ? rawVis : null;
+  const wmoHr = pick(wmoSeries, idx);
+  const wmoVal = Number.isFinite(wmoHr) ? wmoHr : (Number.isFinite(Number(c.weather_code)) ? Number(c.weather_code) : 0);
+  const precipMm = Number.isFinite(Number(c.precipitation)) ? Number(c.precipitation) : 0;
+
+  const w10Series = pickSeries(hr, 'wind_speed_10m', modelKey);
+  const d10Series = pickSeries(hr, 'wind_direction_10m', modelKey);
+  const g10Series = pickSeries(hr, 'wind_gusts_10m', modelKey);
+  const wind10 = Number.isFinite(Number(c.wind_speed_10m)) ? Number(c.wind_speed_10m) : pick(w10Series, idx);
+  const dir10 = Number.isFinite(Number(c.wind_direction_10m)) ? Number(c.wind_direction_10m) : pick(d10Series, idx);
+  const gusts10 = Number.isFinite(Number(c.wind_gusts_10m)) ? Number(c.wind_gusts_10m) : pick(g10Series, idx);
+
+  const heightLevels = [
+    { h: 10,  speed: wind10, dir: dir10 },
+    { h: 80,  speed: pick(pickSeries(hr, 'wind_speed_80m', modelKey), idx), dir: pick(pickSeries(hr, 'wind_direction_80m', modelKey), idx) },
+    { h: 120, speed: pick(pickSeries(hr, 'wind_speed_120m', modelKey), idx), dir: pick(pickSeries(hr, 'wind_direction_120m', modelKey), idx) },
+    { h: 180, speed: pick(pickSeries(hr, 'wind_speed_180m', modelKey), idx), dir: pick(pickSeries(hr, 'wind_direction_180m', modelKey), idx) }
+  ];
+  const pressureLevels = [
+    { p: 1000, speed: pick(hr.wind_speed_1000hPa, idx), dir: pick(hr.wind_direction_1000hPa, idx) },
+    { p: 975,  speed: pick(hr.wind_speed_975hPa, idx),  dir: pick(hr.wind_direction_975hPa, idx) },
+    { p: 950,  speed: pick(hr.wind_speed_950hPa, idx),  dir: pick(hr.wind_direction_950hPa, idx) }
+  ];
+
+  return {
+    model: modelKey,
+    obsTime: c.time || (Array.isArray(hr.time) ? hr.time[idx] : ''),
+    wind10, dir10, gusts10, precipMm, wmoVal,
+    visibilityM: Number.isFinite(visM) ? visM : null,
+    tempC: Number.isFinite(tempC) ? tempC : null,
+    dewC: Number.isFinite(dewC) ? dewC : null,
+    spreadC,
+    rh: Number.isFinite(rh) ? rh : null,
+    heightLevels,
+    pressureLevels
+  };
+}
+
+function buildBundleFromResults(results){
+  const primary = results[0];
+  const validVis = results.map(r => r.visibilityM).filter(v => typeof v === 'number' && Number.isFinite(v) && v > 0);
+  const visMed = medianOf(validVis);
+  const visMin = validVis.length ? Math.min(...validVis) : null;
+  const spreadMed = medianOf(results.map(r => r.spreadC));
+  const rhMed = medianOf(results.map(r => r.rh));
+  const gustsMax = Math.max(...results.map(r => r.gusts10).filter(v => Number.isFinite(v)));
+  const precipMax = Math.max(...results.map(r => r.precipMm).filter(v => Number.isFinite(v)));
+  const fogWmoCount = results.filter(r => isFogWmo(r.wmoVal)).length;
+  const anyFogWmo = fogWmoCount > 0;
+  const fogModelsCount = results.filter(r =>
+    isFogWmo(r.wmoVal) ||
+    (typeof r.visibilityM === 'number' && r.visibilityM > 0 && r.visibilityM < 1000)
+  ).length;
+  const tempMed = medianOf(results.map(r => r.tempC));
+  const dewMed = medianOf(results.map(r => r.dewC));
+  return {
+    obsTime: primary.obsTime,
+    modelsCount: results.length,
+    gusts10: Number.isFinite(gustsMax) ? gustsMax : null,
+    wind10: Number.isFinite(primary.wind10) ? primary.wind10 : null,
+    precip: precipMax,
+    wmo: primary.wmoVal,
+    precipLabel: decodePrecipType(primary.wmoVal, precipMax),
+    visibilityM: visMed,
+    visibilityMinM: Number.isFinite(visMin) ? visMin : visMed,
+    tempC: tempMed,
+    dewC: dewMed,
+    spreadC: spreadMed,
+    rh: rhMed,
+    anyFogWmo,
+    fogWmoCount,
+    fogModelsCount,
+    dewFogRisk: (spreadMed !== null && spreadMed <= 0.8 && rhMed !== null && rhMed >= 95),
+    results
+  };
+}
+
+async function fetchReferenceVisibility(lat, lon){
+  try {
+    const url = `https://api.open-meteo.com/v1/forecast?latitude=${Number(lat).toFixed(4)}&longitude=${Number(lon).toFixed(4)}&current=temperature_2m&hourly=visibility,weather_code&forecast_days=2&timezone=auto`;
+    const res = await fetchWithTimeout(url, 9000);
+    if(!res.ok) return null;
+    const data = await res.json(), hr = data.hourly || {};
+    const i = pickNearestHourIndex(hr.time, data.current?.time);
+    const v = Number(hr.visibility?.[i]), w = Number(hr.weather_code?.[i]);
+    return { visM: v > 0 ? v : null, wmo: Number.isFinite(w) ? w : null };
+  } catch { return null; }
+}
+
+async function fetchBatchWeather(lat, lon){
+  const modelsParam = WX_MODELS_LIST.join(',');
+  const baseParams = `latitude=${Number(lat).toFixed(4)}&longitude=${Number(lon).toFixed(4)}&current=temperature_2m,relative_humidity_2m,wind_speed_10m,wind_direction_10m,wind_gusts_10m,precipitation,weather_code&hourly=wind_speed_10m,wind_direction_10m,wind_gusts_10m,wind_speed_80m,wind_direction_80m,wind_speed_120m,wind_direction_120m,wind_speed_180m,wind_direction_180m,visibility,dew_point_2m,temperature_2m,relative_humidity_2m,weather_code&wind_speed_unit=ms&timezone=auto&forecast_days=1`;
+  const url = `https://api.open-meteo.com/v1/forecast?${baseParams}&models=${encodeURIComponent(modelsParam)}`;
+  const res = await fetchWithTimeout(url, 6000);
+  if(!res.ok) throw new Error('batch weather http ' + res.status);
+  const data = await res.json();
+  const results = [];
+  if(Array.isArray(data)){
+    data.forEach((item, i) => {
+      const mKey = WX_MODELS_LIST[i] || item.model || `model_${i}`;
+      results.push(parseWeatherPayload(item, mKey));
+    });
+  } else if(data && (data.current || data.hourly)){
+    const hr = data.hourly || {};
+    const presentModels = WX_MODELS_LIST.filter(m =>
+      Array.isArray(hr[`temperature_2m_${m}`]) || Array.isArray(hr[`wind_speed_10m_${m}`])
+    );
+    if(presentModels.length){
+      presentModels.forEach(mKey => results.push(parseWeatherPayload(data, mKey)));
+    } else {
+      results.push(parseWeatherPayload(data, 'best_match'));
+    }
+  }
+  if(!results.length) throw new Error('empty batch');
+  let bundle = buildBundleFromResults(results);
+
+  if(bundle.tempC === null){
+    try {
+      const fbUrl = `https://api.open-meteo.com/v1/forecast?latitude=${Number(lat).toFixed(4)}&longitude=${Number(lon).toFixed(4)}&current=temperature_2m,relative_humidity_2m,wind_speed_10m,wind_direction_10m,wind_gusts_10m,precipitation,weather_code&hourly=temperature_2m,relative_humidity_2m,dew_point_2m,visibility,weather_code&wind_speed_unit=ms&timezone=auto&forecast_days=1`;
+      const fbRes = await fetchWithTimeout(fbUrl, 4000);
+      if(fbRes.ok){
+        const fbData = await fbRes.json();
+        const fbParsed = parseWeatherPayload(fbData, 'best_match');
+        if(typeof fbParsed.tempC === 'number' && Number.isFinite(fbParsed.tempC)){
+          results.forEach(r => {
+            if(r.tempC === null) r.tempC = fbParsed.tempC;
+            if(r.dewC === null) r.dewC = fbParsed.dewC;
+            if(r.rh === null) r.rh = fbParsed.rh;
+            if(r.visibilityM === null) r.visibilityM = fbParsed.visibilityM;
+          });
+          bundle = buildBundleFromResults(results);
+        }
+      }
+    } catch {}
+  }
+  return bundle;
+}
+
+async function getWeatherAtHeight(lat, lon, heightM, forceRefresh = false, baseElevM = null){
+  const h = Math.max(0, Number.isFinite(heightM) ? heightM : getUavHeight());
+  const cache = loadWeatherCache();
+  const k = weatherKey(lat, lon);
+  let bundle = null;
+
+  if(!forceRefresh && cache[k] && (Date.now() - cache[k].ts < WEATHER_TTL_MS)){
+    bundle = cache[k].data;
+  } else {
+    try {
+      if(!weatherInflight.has(k)){
+        weatherInflight.set(k, fetchBatchWeather(lat, lon).finally(() => weatherInflight.delete(k)));
+      }
+      bundle = await weatherInflight.get(k);
+      bundle.ref = await fetchReferenceVisibility(lat, lon);
+      cache[k] = { ts: Date.now(), data: bundle };
+      saveWeatherCache(cache);
+    } catch {
+      if(cache[k] && cache[k].data) bundle = cache[k].data;
+      else return null;
+    }
+  }
+
+  const allRes = bundle.results || [];
+  const chosenSingle = (selectedWeatherModel !== 'ensemble')
+    ? allRes.find(r => r.model === selectedWeatherModel)
+    : null;
+  const sourceList = chosenSingle ? [chosenSingle] : allRes;
+
+  const speeds = [], dirs = [];
+  let hasHighLevel = false;
+  for(const r of sourceList){
+    const hh = interpolateWindVector(r.heightLevels || [], h);
+    const hasH = (r.heightLevels || []).slice(1).some(l => Number.isFinite(l.speed));
+    if(hasH) hasHighLevel = true;
+    if(hh){ speeds.push(hh.speed); dirs.push(hh.dir); continue; }
+    const pp = interpolatePressureWind(r.pressureLevels || [], h);
+    if(pp){ speeds.push(pp.speed); dirs.push(pp.dir); }
+  }
+  const speed = chosenSingle
+    ? (speeds[0] ?? chosenSingle.wind10 ?? 0)
+    : (medianOf(speeds) ?? bundle.wind10 ?? 0);
+  const dir = chosenSingle
+    ? (dirs[0] ?? chosenSingle.dir10 ?? 0)
+    : (medianOf(dirs) ?? 0);
+
+  const modelVis = chosenSingle ? chosenSingle.visibilityM : bundle.visibilityM;
+  const visList = [modelVis, bundle.ref?.visM].filter(v => Number.isFinite(v) && v > 0);
+  const visVal = visList.length ? Math.min(...visList) : null;
+  const tempVal = chosenSingle ? chosenSingle.tempC : bundle.tempC;
+  const dewVal = chosenSingle ? chosenSingle.dewC : bundle.dewC;
+  const spreadVal = chosenSingle ? chosenSingle.spreadC : bundle.spreadC;
+  const rhVal = chosenSingle ? chosenSingle.rh : bundle.rh;
+  const precipVal = chosenSingle ? (chosenSingle.precipMm || 0) : (bundle.precip || 0);
+  const wmoVal = chosenSingle ? (chosenSingle.wmoVal || 0) : (bundle.wmo || 0);
+  const gustsVal = chosenSingle ? chosenSingle.gusts10 : bundle.gusts10;
+  const wind10Val = chosenSingle ? chosenSingle.wind10 : bundle.wind10;
+
+  const singleFog = isFogWmo(wmoVal) || (typeof visVal === 'number' && visVal > 0 && visVal < 1000);
+  const ensembleFog = !!bundle.anyFogWmo || (typeof bundle.visibilityM === 'number' && bundle.visibilityM > 0 && bundle.visibilityM < 1000);
+  const modelFog = (chosenSingle ? singleFog : ensembleFog) || isFogWmo(bundle.ref?.wmo) || (visVal !== null && visVal < 1000);
+  let isFog = modelFog;
+  if(manualFogOverride === 'fog') isFog = true;
+  if(manualFogOverride === 'clear') isFog = false;
+
+  const cloudBase = estimateCloudBaseM(tempVal, dewVal, null, baseElevM);
+
+  return {
+    heightM: h,
+    obsTime: (chosenSingle && chosenSingle.obsTime) || bundle.obsTime || '',
+    activeModelKey: selectedWeatherModel,
+    activeModelLabel: WX_MODEL_LABELS[selectedWeatherModel] || selectedWeatherModel,
+    modelsCount: bundle.modelsCount || 1,
+    fogWmoCount: bundle.fogWmoCount || 0,
+    fogModelsCount: bundle.fogModelsCount || 0,
+    modelFog,
+    manualFogOverride,
+    speed,
+    dir,
+    wind10: wind10Val,
+    hasHighLevel,
+    gusts10: gustsVal,
+    precip: precipVal,
+    wmo: wmoVal,
+    precipLabel: decodePrecipType(wmoVal, precipVal),
+    isFog,
+    cloudBase,
+    visibilityM: visVal,
+    visibilityMinM: visVal,
+    tempC: (typeof tempVal === 'number' && Number.isFinite(tempVal)) ? tempVal : null,
+    dewC: (typeof dewVal === 'number' && Number.isFinite(dewVal)) ? dewVal : null,
+    spreadC: spreadVal,
+    rh: rhVal,
+    dewFogRisk: (spreadVal !== null && rhVal !== null) ? (spreadVal <= 0.8 && rhVal >= 95) : !!bundle.dewFogRisk
+  };
+}
+
+function formatTempLine(wx){
+  if(!wx || typeof wx.tempC !== 'number' || !Number.isFinite(wx.tempC)) return 'н/д';
+  const dewTxt = (typeof wx.dewC === 'number' && Number.isFinite(wx.dewC)) ? ` · точка роси ${fmt(wx.dewC, 1)}°C` : '';
+  const iceWarn = wx.tempC <= 0 ? ' · ❄️ ризик обмерзання' : '';
+  return `${fmt(wx.tempC, 1)}°C${dewTxt}${iceWarn}`;
+}
+
+function formatWindLine(wx){
+  if(!wx) return 'н/д';
+  const gustTxt = (typeof wx.gusts10 === 'number' && Number.isFinite(wx.gusts10)) ? ` · пориви ${fmt(wx.gusts10, 1)} м/с` : '';
+  const srcTxt = (!wx.hasHighLevel && wx.heightM > 20) ? ' (модель дає лише 10 м)' : '';
+  return `${fmt(wx.speed, 1)} м/с · ${azLabel(wx.dir)}${gustTxt}${srcTxt}`;
+}
+
+function formatPrecipLine(wx){
+  if(!wx) return 'н/д';
+  if(wx.precip > 0.05) return `${wx.precipLabel} (${fmt(wx.precip, 1)} мм/год)`;
+  return wx.precipLabel;
+}
+
+function formatFogLine(wx){
+  if(!wx) return 'н/д';
+  const hasVis = (typeof wx.visibilityM === 'number' && Number.isFinite(wx.visibilityM) && wx.visibilityM > 0);
+  const visKm = hasVis
+    ? (wx.visibilityM >= 1000 ? `${fmt(wx.visibilityM / 1000, 1)} км` : `${fmt(wx.visibilityM, 0)} м`)
+    : null;
+  if(wx.isFog) return `Туман${visKm ? ` (${visKm})` : ''}`;
+  if(hasVis && wx.visibilityM < 3000) return `Димка (${visKm})`;
+  return visKm ? `Без туману (${visKm})` : `Без туману за моделлю`;
+}
+
+function buildModelBreakdownHtml(lat, lon, heightM){
+  const cache = loadWeatherCache();
+  const bundle = cache[weatherKey(lat, lon)]?.data;
+  if(!bundle || !Array.isArray(bundle.results) || !bundle.results.length) return '';
+  const items = bundle.results.map(r => {
+    const hh = interpolateWindVector(r.heightLevels || [], heightM);
+    const spd = hh ? `${fmt(hh.speed,1)} м/с` : (Number.isFinite(r.wind10) ? `${fmt(r.wind10,1)} м/с` : 'н/д');
+    const tTxt = (typeof r.tempC === 'number' && Number.isFinite(r.tempC)) ? `${fmt(r.tempC,1)}°C` : 'н/д';
+    const lbl = WX_MODEL_LABELS[r.model] || r.model;
+    const isAct = (selectedWeatherModel === r.model);
+    const mark = isAct ? ' <span style="color:#5be37d">[обрано]</span>' : '';
+    return `<div style="cursor:pointer;padding:1px 0" onclick="selectWeatherModel('${escapeAttr(r.model)}')">• <b>${escapeAttr(lbl)}</b>${mark}: ${tTxt}, вітер ${spd}</div>`;
+  }).join('');
+  return `<details style="margin-top:4px;font-size:11px;color:#9eb0c8"><summary style="cursor:pointer;color:#45c6b0">Моделі (${bundle.results.length})</summary><div style="margin-top:3px;line-height:1.45">${items}</div></details>`;
+}
+
+function assessFlight(wx){
+  const nogo = [], caution = [];
+  const wind = wx.speed, gust = wx.gusts10;
+  if(wind >= 12 || (gust && gust >= 15)) nogo.push(`сильний вітер (${fmt(wind,1)} м/с)`);
+  else if(Math.max(wind, (gust || 0) * 0.85) >= 8.5) caution.push(`поривчастий вітер (${fmt(wind,1)} м/с)`);
+
+  const wmo = wx.wmo, t = wx.tempC;
+  const wet = wx.precip > 0.05 || (wmo >= 51 && wmo <= 99);
+  if(wmo >= 95) nogo.push('гроза');
+  else if(wx.precip >= 1.5) nogo.push(`сильні опади (${fmt(wx.precip,1)} мм)`);
+  else if(wet) caution.push(String(wx.precipLabel).toLowerCase());
+
+  const humid = Number.isFinite(wx.spreadC) && wx.spreadC <= 1;
+  if([56,57,66,67].includes(wmo) || (t !== null && t <= 3 && (wet || humid || wx.isFog)))
+    nogo.push('ризик обледеніння гвинтів');
+
+  const manualClear = wx.manualFogOverride === 'clear';
+  const vis = wx.visibilityM;
+  if(wx.isFog) nogo.push('туман');
+  else if(!manualClear){
+    if(!Number.isFinite(vis)) caution.push('немає даних про видимість');
+    else if(vis < 1500) nogo.push('погана видимість');
+    else if(vis < 5000) caution.push('обмежена видимість');
+  }
+
+  const base = wx.cloudBase?.aglM;
+  if(Number.isFinite(base)){
+    if(base <= wx.heightM) nogo.push(`низькі хмари (~${fmt(base,0)} м)`);
+    else if(base - wx.heightM < 50) caution.push('малий запас до хмар');
+  }
+  return { nogo, caution };
+}
+
+function getFlightVerdict(wx){
+  if(!wx) return { cls: 'caution', text: '⚠️ Немає погодних даних — оцініть візуально.' };
+  const { nogo, caution } = assessFlight(wx);
+  if(nogo.length) return { cls: 'nogo', text: `⛔ Не варто літати: ${[...nogo, ...caution].join(', ')}.` };
+  if(caution.length) return { cls: 'caution', text: `⚠️ Обережно: ${caution.join(', ')}.` };
+  return { cls: 'go', text: `✅ Варто літати за моделлю.` };
+}
+
+function buildFlightAdvisory(wx){
+  if(!wx) return { items: ['Перевірте вітер та опади на місці перед стартом.'] };
+  const { nogo, caution } = assessFlight(wx);
+  const items = [...nogo.map(x => `⛔ ${x}`), ...caution.map(x => `⚠️ ${x}`)];
+  if(wx.tempC !== null && wx.tempC <= 0) items.push('🥶 Мороз: прогрійте АКБ перед стартом.');
+  if(!items.length) items.push('✅ Умови сприятливі: дотримуйтесь стандартного запасу АКБ.');
+  return { items };
+}
+
+function renderFlightAdvisoryHtml(wx){
+  const adv = buildFlightAdvisory(wx);
+  const lis = adv.items.map(x => `<li>${escapeAttr(x)}</li>`).join('');
+  return `<div style="margin:4px 0 6px;padding:6px 8px;border-radius:6px;background:rgba(69,198,176,.08);border:1px solid rgba(69,198,176,.3);font-size:11px;line-height:1.45"><b>Поради до польоту:</b><ul style="margin:3px 0 0 16px;padding:0">${lis}</ul></div>`;
+}
+
+function buildPopupContentHtml(title, lat, lon, extraHtml = '', knownElev = null){
+  const uid = `pop_${++popupSeq}`;
+  const mgrsStr = latLonToMgrs(lat, lon);
+  const elevText = (typeof knownElev === 'number' && Number.isFinite(knownElev)) ? `${fmt(knownElev, 1)} м н.р.м.` : 'визначення...';
+  const uavH = getUavHeight();
+  const html = `
+    <div id="${uid}" data-lat="${lat}" data-lon="${lon}">
+      <div style="font-weight:700;margin-bottom:3px">${title}</div>
+      <div id="${uid}_verdict" class="flight-verdict caution">⏳ Аналіз умов польоту...</div>
+      <div style="color:#475569;font-size:11.5px;line-height:1.5">📍 <b id="${uid}_place">визначення...</b> · <b id="${uid}_elev">${elevText}</b></div>
+      <div style="color:#475569;font-size:11.5px;line-height:1.5">💨 <b id="${uid}_wind">…</b></div>
+      <div style="color:#475569;font-size:11.5px;line-height:1.5">👁 <b id="${uid}_fog">…</b> · ☁️ <b id="${uid}_cbase">…</b></div>
+      <div style="color:#475569;font-size:11.5px;line-height:1.5">🌡 <b id="${uid}_temp">…</b> · 🌧 <b id="${uid}_precip">…</b></div>
+      ${title.includes('Спостерігач') ? `<div class="ab-info" style="color:#475569;font-size:11.5px;line-height:1.5;border-top:1px solid #cbd5e1;margin-top:3px;padding-top:3px">${abInfoHtml()}</div>` : ''}
+      ${extraHtml ? `<div style="font-size:11px">${extraHtml}</div>` : ''}
+      <div id="${uid}_models"></div>
+      ${mgrsActionsHtml(mgrsStr, 'mgrs-chip')}
+    </div>
+  `;
+  return { uid, html };
+}
+
+function attachLivePointDetails(layer, title, lat, lon, extraHtml = '', knownElev = null){
+  const { uid, html } = buildPopupContentHtml(title, lat, lon, extraHtml, knownElev);
+  layer.bindPopup(html);
+  layer.on('popupopen', async () => {
+    const uavH = getUavHeight();
+    let resolvedElev = (typeof knownElev === 'number' && Number.isFinite(knownElev)) ? knownElev : null;
+    const placeEl = document.getElementById(`${uid}_place`);
+    if(placeEl && placeEl.textContent === 'визначення...'){
+      const pName = await getPlaceNameShort(lat, lon);
+      const liveEl = document.getElementById(`${uid}_place`);
+      if(liveEl) liveEl.textContent = pName;
+    }
+    const elevEl = document.getElementById(`${uid}_elev`);
+    if(elevEl && elevEl.textContent === 'визначення...'){
+      const realElev = await getPointElevation(lat, lon);
+      resolvedElev = realElev;
+      const liveElev = document.getElementById(`${uid}_elev`);
+      if(liveElev) liveElev.textContent = (realElev !== null) ? `${fmt(realElev, 1)} м н.р.м.` : 'н/д';
+    }
+    const wx = await getWeatherAtHeight(lat, lon, uavH, false, resolvedElev);
+    const liveWind = document.getElementById(`${uid}_wind`);
+    const livePrecip = document.getElementById(`${uid}_precip`);
+    const liveFog = document.getElementById(`${uid}_fog`);
+    const liveCbase = document.getElementById(`${uid}_cbase`);
+    const liveVerdict = document.getElementById(`${uid}_verdict`);
+    const liveTemp = document.getElementById(`${uid}_temp`);
+    if(liveTemp) liveTemp.textContent = wx && wx.tempC !== null ? `${fmt(wx.tempC,1)}°C (роса ${wx.dewC !== null ? fmt(wx.dewC,1) + '°C' : 'н/д'})` : 'н/д';
+    if(liveWind) liveWind.textContent = wx ? `${fmt(wx.speed,1)} м/с ${azLabel(wx.dir)} на ${fmt(uavH,0)} м${Number.isFinite(wx.gusts10) ? ` · пориви ${fmt(wx.gusts10,1)} (10 м)` : ''}` : 'н/д';
+    if(livePrecip) livePrecip.textContent = formatPrecipLine(wx);
+    if(liveFog) liveFog.textContent = !wx || !Number.isFinite(wx.visibilityM) ? 'н/д' : (wx.visibilityM >= 1000 ? `${fmt(wx.visibilityM/1000,1)} км` : `${fmt(wx.visibilityM,0)} м`);
+    if(liveCbase) liveCbase.textContent = wx && wx.cloudBase ? `~${fmt(wx.cloudBase.aglM,0)} м` : 'н/д';
+    const liveModels = document.getElementById(`${uid}_models`);
+    if(liveModels) liveModels.innerHTML = buildModelBreakdownHtml(lat, lon, uavH);
+    if(liveVerdict){ const v = getFlightVerdict(wx); liveVerdict.className = `flight-verdict ${v.cls}`; liveVerdict.textContent = v.text; }
+    if(liveVerdict && wx && wx.tempC !== null && wx.tempC <= 0) liveVerdict.textContent += ' Прогрійте АКБ.';
+    document.querySelectorAll('.ab-info').forEach(el => { el.innerHTML = abInfoHtml(); });
+  });
+}
+
+// === ПОШУК НАСЕЛЕНИХ ПУНКТІВ ===
+async function searchSettlement(){
+  const q = $('placeSearchInput').value.trim();
+  const box = $('searchResults');
+  if(!q){ box.classList.add('hidden'); return; }
+  $('placeSearchBtn').disabled = true;
+  box.innerHTML = '<div class="search-item">Пошук...</div>';
+  box.classList.remove('hidden');
+
+  try {
+    const url = `https://nominatim.openstreetmap.org/search?format=json&limit=6&accept-language=uk&q=${encodeURIComponent(q)}`;
+    const res = await fetchWithTimeout(url, 3500);
+    if(!res.ok) throw new Error('Сервіс пошуку не відповідає (' + res.status + ')');
+    const items = await res.json();
+    if(!Array.isArray(items) || items.length === 0){
+      box.innerHTML = '<div class="search-item" style="color:#9eb0c8">Нічого не знайдено.</div>';
+      return;
+    }
+
+    box.innerHTML = '';
+    items.forEach(it => {
+      const lat = parseFloat(it.lat), lon = parseFloat(it.lon);
+      const shortName = it.display_name.split(',').slice(0, 3).join(', ');
+      const div = document.createElement('div');
+      div.className = 'search-item';
+      div.innerHTML = `<span><b>${escapeAttr(shortName)}</b><br><span style="color:#9eb0c8;font-size:11px">${latLonToMgrs(lat, lon)}</span></span><span class="badge">${mapClickMode === 'target' ? 'Ціль Б' : 'Точка А'}</span>`;
+      div.onclick = async () => {
+        box.classList.add('hidden');
+        $('placeSearchInput').value = shortName;
+        pushSearchHistory(q);
+        pushCoordHistory(lat, lon, shortName);
+        if(map) map.setView([lat, lon], 14);
+        if(mapClickMode === 'target'){
+          await setTargetAndBuildProfile(lat, lon);
+        } else {
+          coordMode = 'latlon';
+          $('tabLatLon').classList.add('active'); $('tabMgrs').classList.remove('active');
+          $('latLonBox').classList.remove('hidden'); $('mgrsBox').classList.add('hidden');
+          setObserverCoord(lat, lon);
+          const realElev = await getPointElevation(lat, lon);
+          updateMapMarker(lat, lon, 0, 0, false, realElev);
+          if(marker) marker.openPopup();
+          if(window.refreshWeatherIntelligence) window.refreshWeatherIntelligence();
+          setStatus(`Знайдено: ${shortName} (${latLonToMgrs(lat, lon)}${realElev !== null ? `, ${fmt(realElev,1)} м` : ''}).`);
+        }
+        refreshChecks();
+      };
+      box.appendChild(div);
+    });
+  } catch (err) {
+    box.innerHTML = `<div class="search-item" style="color:#ff9b9b">Помилка пошуку: ${escapeAttr(err.message)}</div>`;
+  } finally {
+    $('placeSearchBtn').disabled = false;
+  }
+}
+
+$('placeSearchBtn').addEventListener('click', searchSettlement);
+$('placeSearchInput').addEventListener('keydown', e => {
+  if(e.key === 'Enter'){ e.preventDefault(); searchSettlement(); }
+});
+
+// === ПОВНОЕКРАННИЙ РЕЖИМ КАРТИ ===
+function toggleMapFullscreen(forceState){
+  const wrap = $('mapWrap');
+  const btn = $('fsBtn');
+  const isFs = typeof forceState === 'boolean' ? forceState : !wrap.classList.contains('fullscreen');
+  wrap.classList.toggle('fullscreen', isFs);
+  document.body.classList.toggle('map-fs-active', isFs);
+  btn.textContent = isFs ? '✕ Закрити' : '⛶ На весь екран';
+  if(map) setTimeout(() => map.invalidateSize(), 120);
+}
+$('fsBtn').addEventListener('click', () => toggleMapFullscreen());
+document.addEventListener('keydown', e => {
+  if(e.key === 'Escape' && $('mapWrap').classList.contains('fullscreen')) toggleMapFullscreen(false);
+});
+
+function setMapClickMode(mode){
+  mapClickMode = mode;
+  $('clickModeObsBtn').classList.toggle('active', mode === 'obs');
+  $('clickModeTargetBtn').classList.toggle('active', mode === 'target');
+}
+$('clickModeObsBtn').addEventListener('click', () => setMapClickMode('obs'));
+$('clickModeTargetBtn').addEventListener('click', () => setMapClickMode('target'));
+
+// Де починається перекриття та на скільки підняти одну з точок (запас 2 м)
+function losFix(samples){
+  const bad = samples.filter(p => !p.losOk);
+  if(!bad.length) return null;
+  const need = k => Math.ceil(Math.max(...bad.map(p => (p.z - p.los) / k(p))) + 2);
+  return { from: bad[0].dist, upB: need(p => p.t), upA: need(p => 1 - p.t) };
+}
+
+function losHtml(samples, obsElev, endElev){
+  const f = losFix(samples);
+  if(!f) return '';
+  const hA = obsElev - samples[0].z, hB = endElev - samples[samples.length - 1].z;
+  const ways = [`дрон +${fmt(f.upB,0)} м (до ${fmt(hB + f.upB,0)} м)`];
+  if(f.upA <= 50) ways.push(`антену А +${fmt(f.upA,0)} м (до ${fmt(hA + f.upA,0)} м)`);
+  return `<b style="color:#c92a2a">⛔ LOS до Б перекрито з ~${fmt(f.from,0)} м</b><br>⬆ Мінімум для видимості: ${ways.join(' або ')}<br>`;
+}
+
+function abBodyHtml(){
+  const blocked = targetPoint && activeProfileData?.mode === 'p2p' && activeProfileData.blocked
+    ? losHtml(activeProfileData.samples || [], activeProfileData.obsElev, activeProfileData.endElev) : '';
+  if(!targetPoint) return '📡 Гор. та вітер А→Б: вкажіть точку Б';
+  const info = lastFlightTrackInfo;
+  if(!info) return blocked + '📡 Гор. та вітер А→Б: розрахунок...';
+  const ways = [];
+  if(info.needRelay){
+    if(info.droneUp && info.droneUp <= 500) ways.push(`дрон +${fmt(info.droneUp,0)} м (до ${fmt(info.tgtH + info.droneUp,0)} м)`);
+    ways.push(`ретр. над А ${fmt((info.obsH || 0) + info.hoverAGL,0)} м (+${fmt(info.hoverAGL,0)} до антени)`);
+  }
+  const relay = info.needRelay ? `📶 Стійкий сигнал: <b>${ways.join('</b> або <b>')}</b><br>📡` : '📡 Ретр.: не потрібен ·';
+  let wind = info.windLoaded ? 'немає даних' : 'розрахунок...';
+  if(info.relWind){
+    const tip = String(info.relWind.returnTip || '').replace(/<[^>]*>/g, '');
+    wind = `${info.relWind.labelHead}, ${info.relWind.labelCross}<br>↩ ${escapeAttr(tip)}`;
+  }
+  return `${blocked}${relay} Гор.: <b>${fmt(info.horizonKm,1)} км</b><br>🧭 А→Б: ${wind}`;
+}
+
+function abInfoHtml(){
+  if(!targetPoint) return abBodyHtml();
+  const obs = getSafeObserverCoord();
+  const bd = bearingAndDist(obs.lat, obs.lon, targetPoint.lat, targetPoint.lon);
+  const dist = bd.distance >= 1000 ? `${fmt(bd.distance / 1000, 2)} км` : `${fmt(bd.distance, 0)} м`;
+  return `🎯 До Б: <b>${dist}</b> · азимут ${fmt(bd.azimuth, 0)}°<br>${abBodyHtml()}`;
+}
+
+function updateFlightLabelOnMap(){
+  document.querySelectorAll('.ab-info').forEach(el => { el.innerHTML = abInfoHtml(); });
+}
+
+$('toggleRangeRingsBtn')?.addEventListener('click', () => {
+  showRangeRings = !showRangeRings;
+  $('toggleRangeRingsBtn').classList.toggle('active', showRangeRings);
+  $('toggleRangeRingsBtn').textContent = showRangeRings ? '⭕ Кільця: 500м / 1 / 2 / 5 км' : '⭕ Кільця: вимк.';
+  if(showRangeRings){
+    const obs = getSafeObserverCoord();
+    drawRangeRings(obs.lat, obs.lon);
+  } else if(rangeRingsLayer){
+    rangeRingsLayer.clearLayers();
+  }
+});
+
+$('clearTargetBtn').addEventListener('click', () => {
+  targetPoint = null;
+  if(targetMarker && map){ map.removeLayer(targetMarker); targetMarker = null; }
+  if(linkGroupLayer){ linkGroupLayer.clearLayers(); }
+  if(flightLabelMarker && map){ map.removeLayer(flightLabelMarker); flightLabelMarker = null; }
+  lastFlightTrackInfo = null;
+  $('clearTargetBtn').classList.add('hidden');
+  $('profModeBadge').textContent = '360° Азимут';
+  $('azControlsRow').classList.remove('hidden');
+  if(scanState) drawRadialProfileAzimuth(scanState, currentAzimuth);
+  saveLocalState();
+  refreshChecks();
+});
+
+// === КАРТА LEAFLET ===
+function getTileUrlTemplate(type){
+  if(type === 'topo') return 'https://{s}.tile.opentopomap.org/{z}/{x}/{y}.png';
+  if(type === 'sat') return 'https://server.arcgisonline.com/ArcGIS/rest/services/World_Imagery/MapServer/tile/{z}/{y}/{x}';
+  if(type === 'satHD') return 'https://mt{s}.google.com/vt/lyrs=s&x={x}&y={y}&z={z}';
+  if(type === 'hybrid') return 'https://mt{s}.google.com/vt/lyrs=y&x={x}&y={y}&z={z}';
+  return 'https://{s}.tile.openstreetmap.org/{z}/{x}/{y}.png';
+}
+
+function updateZoomPill(){
+  const pill = $('zoomPill');
+  if(!pill || !map) return;
+  const z = map.getZoom();
+  const isOverzoom = (currentMapLayerType === 'topo' && z > 17) || (currentMapLayerType !== 'topo' && z > 19);
+  pill.textContent = isOverzoom ? `Z${z} (оверзум)` : `Z${z}`;
+}
+
+function initMap(){
+  if(typeof L === 'undefined'){
+    $('map').innerHTML = '<div style="padding:20px;color:#9eb0c8;font-size:13px;text-align:center">Карта недоступна офлайн (Leaflet не завантажився).</div>';
+    return;
+  }
+  map = L.map('map', { maxZoom: 22 }).setView([49.8419, 24.0315], 11);
+  linkGroupLayer = L.layerGroup().addTo(map);
+  rangeRingsLayer = L.layerGroup().addTo(map);
+  setTileLayer('topo');
+  map.on('zoomend', updateZoomPill);
+  updateZoomPill();
+
+  setTimeout(() => { if(map) map.invalidateSize(); }, 200);
+  setTimeout(() => { if(map) map.invalidateSize(); }, 800);
+  window.addEventListener('resize', () => { if(map) map.invalidateSize(); });
+
+  map.on('click', async e => {
+    const lat = e.latlng.lat, lon = e.latlng.lng;
+    if(mapClickMode === 'target'){
+      await setTargetAndBuildProfile(lat, lon);
+    } else {
+      coordMode = 'latlon';
+      $('tabLatLon').classList.add('active'); $('tabMgrs').classList.remove('active');
+      $('latLonBox').classList.remove('hidden'); $('mgrsBox').classList.add('hidden');
+      setObserverCoord(lat, lon);
+      updateMapMarker(lat, lon, 0, 0, false, null);
+      if(marker) marker.openPopup();
+      if(window.refreshWeatherIntelligence) window.refreshWeatherIntelligence();
+      const [elev, place, wx] = await Promise.all([
+        getPointElevation(lat, lon),
+        getPlaceNameShort(lat, lon),
+        getWeatherAtHeight(lat, lon, getUavHeight())
+      ]);
+      const v = getFlightVerdict(wx);
+      const cbTxt = wx && wx.cloudBase ? `хмари ~${fmt(wx.cloudBase.aglM,0)} м` : 'хмари н/д';
+      setStatus(`${v.text} · ${place} · ${elev !== null ? `${fmt(elev,1)} м` : 'висота н/д'} · ${formatWindLine(wx)} · ${formatPrecipLine(wx)} · ${cbTxt} · ${latLonToMgrs(lat, lon)}`);
+    }
+    refreshChecks();
+  });
+}
+
+function setTileLayer(type){
+  if(!map) return;
+  currentMapLayerType = type;
+  if(currentTileLayer) map.removeLayer(currentTileLayer);
+  let url = getTileUrlTemplate(type);
+  let opts = { maxZoom: 22, maxNativeZoom: 19, attribution: 'OSM' };
+
+  if(type === 'topo'){
+    opts = { maxZoom: 22, maxNativeZoom: 17, attribution: 'OpenTopoMap' };
+    $('mapLayerBadge').textContent = 'Топографічна';
+  } else if(type === 'sat'){
+    opts = { maxZoom: 22, maxNativeZoom: 19, attribution: 'Esri Imagery' };
+    $('mapLayerBadge').textContent = 'Супутник (Esri)';
+  } else if(type === 'satHD'){
+    opts = { maxZoom: 22, maxNativeZoom: 20, subdomains: ['0','1','2','3'], attribution: 'Google Satellite' };
+    $('mapLayerBadge').textContent = 'Супутник HD';
+  } else if(type === 'hybrid'){
+    opts = { maxZoom: 22, maxNativeZoom: 20, subdomains: ['0','1','2','3'], attribution: 'Google Hybrid' };
+    $('mapLayerBadge').textContent = 'Гібрид (Google)';
+  } else {
+    opts = { maxZoom: 22, maxNativeZoom: 19, attribution: 'OSM' };
+    $('mapLayerBadge').textContent = 'Схема OSM';
+  }
+
+  $('layerTopo').classList.toggle('active', type === 'topo');
+  $('layerSat').classList.toggle('active', type === 'sat');
+  $('layerSatHD').classList.toggle('active', type === 'satHD');
+  $('layerHybrid').classList.toggle('active', type === 'hybrid');
+  $('layerOsm').classList.toggle('active', type === 'osm');
+
+  let tileErrs = 0;
+  currentTileLayer = L.tileLayer(url, opts);
+  currentTileLayer.on('tileerror', () => {
+    tileErrs++;
+    if(tileErrs === 4 && type !== 'osm'){
+      setStatus('Тайли цього шару не завантажуються. Перемикаю на Схему OSM...', true);
+      setTileLayer('osm');
+    }
+  });
+  currentTileLayer.addTo(map);
+  updateZoomPill();
+}
+
+function updateMapMarker(lat, lon, lengthM = 0, widthM = 0, isCircle = false, knownElev = null){
+  if(!map) return;
+  if(marker) map.removeLayer(marker);
+
+  let elevToUse = (typeof knownElev === 'number' && Number.isFinite(knownElev)) ? knownElev : null;
+  if(elevToUse === null && scanState && scanState.center && scanState.matrix){
+    const sameLat = Math.abs(scanState.center.lat - lat) < 1e-5;
+    const sameLon = Math.abs(scanState.center.lon - lon) < 1e-5;
+    if(sameLat && sameLon){
+      const m = scanState.midRow;
+      if(scanState.matrix[m] && Number.isFinite(scanState.matrix[m][m])){
+        elevToUse = scanState.matrix[m][m];
+      }
+    }
+  }
+
+  marker = L.marker([lat, lon]).addTo(map);
+  attachLivePointDetails(marker, '👁 Спостерігач (А)', lat, lon, '', elevToUse);
+
+  if(zoneLayer) map.removeLayer(zoneLayer);
+  if(lengthM > 0 && widthM > 0){
+    if(isCircle){
+      zoneLayer = L.circle([lat, lon], {radius: widthM/2, color:'#45c6b0', weight:2, fillOpacity:0.14}).addTo(map);
+    } else {
+      const sw = offsetLatLon(lat, lon, -lengthM/2, -widthM/2);
+      const ne = offsetLatLon(lat, lon, lengthM/2, widthM/2);
+      zoneLayer = L.rectangle([[sw.lat, sw.lon], [ne.lat, ne.lon]], {color:'#45c6b0', weight:2, fillOpacity:0.14}).addTo(map);
+    }
+    map.fitBounds(zoneLayer.getBounds().pad(0.25));
+  } else {
+    map.setView([lat, lon], Math.max(map.getZoom(), 12));
+  }
+  drawRangeRings(lat, lon);
+  if(targetPoint) drawTargetLinkOnMap();
+}
+
+function drawTargetLinkOnMap(){
+  if(!map || !targetPoint) return;
+  if(!linkGroupLayer) linkGroupLayer = L.layerGroup().addTo(map);
+  linkGroupLayer.clearLayers();
+  if(targetMarker){ map.removeLayer(targetMarker); targetMarker = null; }
+
+  const obs = getSafeObserverCoord();
+  targetMarker = L.circleMarker([targetPoint.lat, targetPoint.lon], {
+    radius: 8, color: '#0b1220', weight: 2, fillColor: '#45c6b0', fillOpacity: 1
+  }).addTo(map);
+  attachLivePointDetails(targetMarker, '🎯 Ціль (Б)', targetPoint.lat, targetPoint.lon, '', Number.isFinite(targetPoint.elev) ? targetPoint.elev : null);
+
+  const samples = (activeProfileData && activeProfileData.mode === 'p2p' && Array.isArray(activeProfileData.samples))
+    ? activeProfileData.samples
+    : null;
+
+  if(samples && samples.length > 1){
+    for(let i = 0; i < samples.length - 1; i++){
+      const a = samples[i], b = samples[i + 1];
+      const segLosBlocked = (!a.losOk || !b.losOk);
+      const segFresBlocked = (!segLosBlocked) && (!a.fresOk || !b.fresOk);
+      const segColor = segLosBlocked ? '#ff6b6b' : (segFresBlocked ? '#f3c969' : '#5be37d');
+      const segWeight = segLosBlocked ? 4.5 : 3;
+
+      L.polyline([[a.lat, a.lon], [b.lat, b.lon]], {
+        color: segColor, weight: segWeight, dashArray: '6, 6', opacity: 0.95
+      }).addTo(linkGroupLayer);
+
+      if(!b.losOk){
+        const excessM = Math.max(0, b.z - b.los);
+        const bd = bearingAndDist(obs.lat, obs.lon, b.lat, b.lon);
+        const mk = L.circleMarker([b.lat, b.lon], {
+          radius: 6, color: '#ffffff', weight: 1.5, fillColor: '#ff6b6b', fillOpacity: 1
+        });
+        attachLivePointDetails(
+          mk, '⛔ LOS ПЕРЕКРИТО', b.lat, b.lon,
+          `Дист.: <b>${fmt(b.dist, 0)} м</b> (${fmt(bd.azimuth, 0)}°) · Рельєф vs LOS: <b>+${fmt(excessM, 1)} м</b>`, b.z
+        );
+        mk.on('click', () => inspectPointAt(b.lat, b.lon, b.z, `⛔ ПЕРЕКРИТТЯ LOS (${fmt(b.dist, 0)} м, +${fmt(excessM, 1)} м)`, i + 1));
+        mk.addTo(linkGroupLayer);
+      }
+    }
+  } else {
+    L.polyline([[obs.lat, obs.lon], [targetPoint.lat, targetPoint.lon]], {
+      color: '#5be37d', weight: 3, dashArray: '6, 6'
+    }).addTo(linkGroupLayer);
+  }
+  updateFlightLabelOnMap();
+}
+
+$('layerTopo').onclick = () => setTileLayer('topo');
+$('layerSat').onclick = () => setTileLayer('sat');
+$('layerSatHD').onclick = () => setTileLayer('satHD');
+$('layerHybrid').onclick = () => setTileLayer('hybrid');
+$('layerOsm').onclick = () => setTileLayer('osm');
+
+$('tabMgrs').onclick = () => {
+  coordMode = 'mgrs';
+  $('tabMgrs').classList.add('active'); $('tabLatLon').classList.remove('active');
+  $('mgrsBox').classList.remove('hidden'); $('latLonBox').classList.add('hidden');
+  refreshChecks();
+};
+$('tabLatLon').onclick = () => {
+  coordMode = 'latlon';
+  $('tabLatLon').classList.add('active'); $('tabMgrs').classList.remove('active');
+  $('latLonBox').classList.remove('hidden'); $('mgrsBox').classList.add('hidden');
+  refreshChecks();
+};
+
+// === MGRS <-> WGS84 ===
+function validateMgrsFormat(input){
+  const raw = String(input || '').trim();
+  if(!raw) return { ok: false, reason: 'порожнє поле MGRS' };
+  const clean = raw.toUpperCase().replace(/[^0-9A-Z]/g, '');
+  const m = clean.match(/^(\d{1,2})([C-X])([A-HJ-NP-Z])([A-HJ-NP-V])(\d+)$/);
+  if(!m) return { ok: false, reason: 'очікується формат 37U DQ 12345 67890' };
+  const zone = parseInt(m[1], 10);
+  if(zone < 1 || zone > 60) return { ok: false, reason: 'зона поза межами 1–60' };
+  const digits = m[5];
+  if(digits.length % 2 !== 0) return { ok: false, reason: 'непарна кількість цифр (потрібно парну: 2–10)' };
+  if(digits.length < 2 || digits.length > 10) return { ok: false, reason: 'кількість цифр Easting/Northing має бути 2–10' };
+  return { ok: true, digitsLen: digits.length };
+}
+
+function mgrsToLatLon(input){
+  const clean = input.toUpperCase().replace(/[^0-9A-Z]/g, '');
+  const m = clean.match(/^(\d{1,2})([C-X])([A-HJ-NP-Z])([A-HJ-NP-V])(\d+)$/);
+  if(!m) throw new Error('Невірний формат MGRS. Приклад: 37U DQ 12345 67890');
+  const zone = parseInt(m[1], 10);
+  const band = m[2], e100k = m[3], n100k = m[4], digits = m[5];
+  const half = digits.length / 2, scale = Math.pow(10, 5 - half);
+  const east = parseInt(digits.slice(0, half), 10) * scale;
+  const north = parseInt(digits.slice(half), 10) * scale;
+  const set = (zone - 1) % 6 + 1;
+  const eCols = ['ABCDEFGH', 'JKLMNPQR', 'STUVWXYZ'];
+  const eIdx = eCols[(set - 1) % 3].indexOf(e100k);
+  const easting = (eIdx + 1) * 100000 + east;
+  const nRows = 'ABCDEFGHJKLMNPQRSTUV';
+  let nIdx = nRows.indexOf(n100k);
+  if(zone % 2 === 0) nIdx = (nIdx - 5 + 20) % 20;
+  const bands = 'CDEFGHJKLMNPQRSTUVWX', bandIdx = bands.indexOf(band);
+  const approxLat = -80 + bandIdx * 8 + 4;
+  const approxNorthing = approxLat >= 0 ? approxLat * 111000 : 10000000 + approxLat * 111000;
+  let northing = nIdx * 100000 + north;
+  while(northing + 1000000 < approxNorthing) northing += 2000000;
+  return utmToLatLon(zone, approxLat >= 0, easting, northing);
+}
+
+function utmToLatLon(zone, isNorth, easting, northing){
+  const a = 6378137.0, f = 1 / 298.257223563, k0 = 0.9996;
+  const e2 = 2 * f - f * f, ep2 = e2 / (1 - e2);
+  const e1 = (1 - Math.sqrt(1 - e2)) / (1 + Math.sqrt(1 - e2));
+  const x = easting - 500000.0, y = isNorth ? northing : northing - 10000000.0;
+  const M = y / k0, mu = M / (a * (1 - e2/4 - 3*e2*e2/64 - 5*e2*e2*e2/256));
+  const phi1 = mu + (3*e1/2 - 27*Math.pow(e1,3)/32)*Math.sin(2*mu)
+    + (21*e1*e1/16 - 55*Math.pow(e1,4)/32)*Math.sin(4*mu)
+    + (151*Math.pow(e1,3)/96)*Math.sin(6*mu)
+    + (1097*Math.pow(e1,4)/512)*Math.sin(8*mu);
+  const sin1 = Math.sin(phi1), cos1 = Math.cos(phi1), tan1 = Math.tan(phi1);
+  const N1 = a / Math.sqrt(1 - e2*sin1*sin1), T1 = tan1*tan1, C1 = ep2*cos1*cos1;
+  const R1 = a*(1-e2)/Math.pow(1-e2*sin1*sin1, 1.5), D = x/(N1*k0);
+  const lat = phi1 - (N1*tan1/R1)*(D*D/2 - (5+3*T1+10*C1-4*C1*C1-9*ep2)*Math.pow(D,4)/24
+    + (61+90*T1+298*C1+45*T1*T1-252*ep2-3*C1*C1)*Math.pow(D,6)/720);
+  const lon0 = ((zone-1)*6 - 180 + 3)*Math.PI/180;
+  const lon = lon0 + (D - (1+2*T1+C1)*Math.pow(D,3)/6
+    + (5-2*C1+28*T1-3*C1*C1+8*ep2+24*T1*T1)*Math.pow(D,5)/120)/cos1;
+  return {lat: lat*180/Math.PI, lon: lon*180/Math.PI};
+}
+
+function latLonToMgrs(lat, lon){
+  const a = 6378137.0, f = 1 / 298.257223563, k0 = 0.9996;
+  const e2 = 2 * f - f * f, ep2 = e2 / (1 - e2);
+  const zone = Math.floor((lon + 180) / 6) + 1;
+  const lon0 = ((zone - 1) * 6 - 180 + 3) * Math.PI / 180;
+  const phi = lat * Math.PI / 180, lam = lon * Math.PI / 180, dLam = lam - lon0;
+  const sinP = Math.sin(phi), cosP = Math.cos(phi), tanP = Math.tan(phi);
+  const N = a / Math.sqrt(1 - e2*sinP*sinP), T = tanP*tanP, C = ep2*cosP*cosP, A = cosP*dLam;
+  const M = a * ((1 - e2/4 - 3*e2*e2/64 - 5*e2*e2*e2/256)*phi
+    - (3*e2/8 + 3*e2*e2/32 + 45*e2*e2*e2/1024)*Math.sin(2*phi)
+    + (15*e2*e2/256 + 45*e2*e2*e2/1024)*Math.sin(4*phi)
+    - (35*e2*e2*e2/3072)*Math.sin(6*phi));
+  const easting = 500000.0 + k0*N*(A + (1-T+C)*Math.pow(A,3)/6 + (5-18*T+T*T+72*C-58*ep2)*Math.pow(A,5)/120);
+  let northing = k0*(M + N*tanP*(A*A/2 + (5-T+9*C+4*C*C)*Math.pow(A,4)/24 + (61-58*T+T*T+600*C-330*ep2)*Math.pow(A,6)/720));
+  if(lat < 0) northing += 10000000.0;
+
+  const bands = 'CDEFGHJKLMNPQRSTUVWX';
+  const bIdx = Math.max(0, Math.min(bands.length - 1, Math.floor((lat + 80) / 8)));
+  const band = bands[bIdx];
+  const set = (zone - 1) % 6 + 1;
+  const eCols = ['ABCDEFGH', 'JKLMNPQR', 'STUVWXYZ'];
+  const colIdx = Math.floor(easting / 100000) - 1;
+  const e100k = eCols[(set - 1) % 3][Math.max(0, Math.min(7, colIdx))];
+  const nRows = 'ABCDEFGHJKLMNPQRSTUV';
+  let rowIdx = Math.floor(northing / 100000) % 20;
+  if(zone % 2 === 0) rowIdx = (rowIdx - 5 + 20) % 20;
+  const n100k = nRows[rowIdx];
+
+  const eRem = String(Math.floor(easting % 100000)).padStart(5, '0');
+  const nRem = String(Math.floor(northing % 100000)).padStart(5, '0');
+  return `${zone}${band} ${e100k}${n100k} ${eRem} ${nRem}`;
+}
+
+function offsetLatLon(lat, lon, dyNorth, dxEast){
+  return {
+    lat: lat + (dyNorth / R_EARTH) * 180 / Math.PI,
+    lon: lon + (dxEast / (R_EARTH * Math.cos(lat * Math.PI / 180))) * 180 / Math.PI
+  };
+}
+
+function bearingAndDist(lat1, lon1, lat2, lon2){
+  const p1 = lat1*Math.PI/180, p2 = lat2*Math.PI/180;
+  const dl = (lon2-lon1)*Math.PI/180;
+  const y = Math.sin(dl)*Math.cos(p2);
+  const x = Math.cos(p1)*Math.sin(p2) - Math.sin(p1)*Math.cos(p2)*Math.cos(dl);
+  const brng = ((Math.atan2(y, x)*180/Math.PI) + 360) % 360;
+  const a = Math.sin((p2-p1)/2)**2 + Math.cos(p1)*Math.cos(p2)*Math.sin(dl/2)**2;
+  const dist = 2 * R_EARTH * Math.atan2(Math.sqrt(a), Math.sqrt(1-a));
+  return {azimuth: brng, distance: dist};
+}
+
+function getCurrentObserverCoord(){
+  if(coordMode === 'mgrs') return mgrsToLatLon($('mgrs').value.trim());
+  const lat = parseFloat($('lat').value), lon = parseFloat($('lon').value);
+  if(!Number.isFinite(lat) || !Number.isFinite(lon) || Math.abs(lat)>90 || Math.abs(lon)>180){
+    throw new Error('Введіть коректні координати Lat (-90..90) і Lon (-180..180).');
+  }
+  return {lat, lon};
+}
+
+function getSafeObserverCoord(){
+  if(scanState && scanState.center) return scanState.center;
+  try { return getCurrentObserverCoord(); }
+  catch { return {lat: 49.8419, lon: 24.0315}; }
+}
+
+const SEARCH_HISTORY_KEY = 'terrain_scanner_search_favs_v1';
+const COORD_HISTORY_KEY = 'terrain_scanner_coord_favs_v1';
+const HISTORY_MAX = 20;
+
+let sessionSearchItems = [];
+let sessionCoordItems = [];
+
+function loadHistoryList(key){
+  try { const arr = JSON.parse(localStorage.getItem(key) || '[]'); return Array.isArray(arr) ? arr : []; }
+  catch { return []; }
+}
+function saveHistoryList(key, arr){
+  try { localStorage.setItem(key, JSON.stringify(arr.slice(0, HISTORY_MAX))); } catch {}
+}
+
+function pushSearchHistory(query){
+  const q = String(query || '').trim();
+  if(!q) return;
+  const favs = loadHistoryList(SEARCH_HISTORY_KEY);
+  const inFavs = favs.some(x => x.toLowerCase() === q.toLowerCase());
+  if(!inFavs){
+    sessionSearchItems = sessionSearchItems.filter(x => x.toLowerCase() !== q.toLowerCase());
+    sessionSearchItems.unshift(q);
+    sessionSearchItems = sessionSearchItems.slice(0, 6);
+  }
+  renderSearchHistory();
+}
+
+function toggleSearchFav(query){
+  const q = String(query || '').trim();
+  if(!q) return;
+  let favs = loadHistoryList(SEARCH_HISTORY_KEY);
+  const exists = favs.some(x => x.toLowerCase() === q.toLowerCase());
+  if(exists){
+    favs = favs.filter(x => x.toLowerCase() !== q.toLowerCase());
+    sessionSearchItems = sessionSearchItems.filter(x => x.toLowerCase() !== q.toLowerCase());
+    sessionSearchItems.unshift(q);
+  } else {
+    favs = favs.filter(x => x.toLowerCase() !== q.toLowerCase());
+    favs.unshift(q);
+    sessionSearchItems = sessionSearchItems.filter(x => x.toLowerCase() !== q.toLowerCase());
+  }
+  saveHistoryList(SEARCH_HISTORY_KEY, favs);
+  renderSearchHistory();
+}
+
+function pushCoordHistory(lat, lon, label = ''){
+  if(!Number.isFinite(lat) || !Number.isFinite(lon)) return;
+  const mgrsStr = latLonToMgrs(lat, lon);
+  const item = { lat: Number(lat.toFixed(6)), lon: Number(lon.toFixed(6)), mgrs: mgrsStr, label: String(label || '').trim() };
+  const favs = loadHistoryList(COORD_HISTORY_KEY);
+  const inFavs = favs.some(x => x.mgrs === item.mgrs);
+  if(!inFavs){
+    sessionCoordItems = sessionCoordItems.filter(x => x.mgrs !== item.mgrs);
+    sessionCoordItems.unshift(item);
+    sessionCoordItems = sessionCoordItems.slice(0, 6);
+  }
+  renderCoordHistory();
+}
+
+function toggleCoordFav(mgrsStr, lat, lon, label = ''){
+  let favs = loadHistoryList(COORD_HISTORY_KEY);
+  const exists = favs.some(x => x.mgrs === mgrsStr);
+  if(exists){
+    favs = favs.filter(x => x.mgrs !== mgrsStr);
+    sessionCoordItems = sessionCoordItems.filter(x => x.mgrs !== mgrsStr);
+    sessionCoordItems.unshift({ lat: Number(lat), lon: Number(lon), mgrs: mgrsStr, label: String(label || '').trim() });
+  } else {
+    favs = favs.filter(x => x.mgrs !== mgrsStr);
+    favs.unshift({ lat: Number(lat), lon: Number(lon), mgrs: mgrsStr, label: String(label || '').trim() });
+    sessionCoordItems = sessionCoordItems.filter(x => x.mgrs !== mgrsStr);
+  }
+  saveHistoryList(COORD_HISTORY_KEY, favs);
+  renderCoordHistory();
+}
+
+function renderSearchHistory(){
+  const bar = $('searchHistoryBar');
+  if(!bar) return;
+  const favs = loadHistoryList(SEARCH_HISTORY_KEY);
+  const combined = [
+    ...favs.map(q => ({ q, isFav: true })),
+    ...sessionSearchItems.filter(q => !favs.some(f => f.toLowerCase() === q.toLowerCase())).map(q => ({ q, isFav: false }))
+  ];
+  if(!combined.length){ bar.classList.add('hidden'); bar.innerHTML = ''; return; }
+  bar.classList.remove('hidden');
+  bar.innerHTML = '<span class="history-lbl">Улюблені НП:</span>' +
+    combined.map((it, idx) =>
+      `<span class="history-chip" title="${escapeAttr(it.q)}">` +
+      `<button type="button" class="fav-star ${it.isFav ? 'active' : ''}" data-fav-idx="${idx}">${it.isFav ? '★' : '☆'}</button>` +
+      `<span class="hist-go" data-q="${escapeAttr(it.q)}">${escapeAttr(it.q)}</span>` +
+      `</span>`
+    ).join('');
+  bar.querySelectorAll('.hist-go').forEach(el => {
+    el.onclick = () => { $('placeSearchInput').value = el.dataset.q; searchSettlement(); };
+  });
+  bar.querySelectorAll('.fav-star').forEach(btn => {
+    btn.onclick = e => {
+      e.stopPropagation();
+      const it = combined[parseInt(btn.dataset.favIdx, 10)];
+      if(it) toggleSearchFav(it.q);
+    };
+  });
+}
+
+function renderCoordHistory(){
+  const bar = $('coordHistoryBar');
+  if(!bar) return;
+  const favs = loadHistoryList(COORD_HISTORY_KEY);
+  const combined = [
+    ...favs.map(c => ({ ...c, isFav: true })),
+    ...sessionCoordItems.filter(c => !favs.some(f => f.mgrs === c.mgrs)).map(c => ({ ...c, isFav: false }))
+  ];
+  if(!combined.length){ bar.classList.add('hidden'); bar.innerHTML = ''; return; }
+  bar.classList.remove('hidden');
+  bar.innerHTML = '<span class="history-lbl">Улюблені координати:</span>' +
+    combined.map((c, idx) => {
+      const txt = c.label ? `${c.label} · ${c.mgrs}` : c.mgrs;
+      return `<span class="history-chip" title="${escapeAttr(txt)}">` +
+        `<button type="button" class="fav-star ${c.isFav ? 'active' : ''}" data-fav-idx="${idx}">${c.isFav ? '★' : '☆'}</button>` +
+        `<span class="coord-go" data-idx="${idx}">📍 ${escapeAttr(txt)}</span>` +
+        `</span>`;
+    }).join('');
+  bar.querySelectorAll('.coord-go').forEach(el => {
+    el.onclick = async () => {
+      const item = combined[parseInt(el.dataset.idx, 10)];
+      if(!item) return;
+      setObserverCoord(item.lat, item.lon);
+      if(mapClickMode === 'target'){
+        await setTargetAndBuildProfile(item.lat, item.lon);
+      } else {
+        if(map) map.setView([item.lat, item.lon], Math.max(map.getZoom(), 12));
+        const elev = await getPointElevation(item.lat, item.lon);
+        updateMapMarker(item.lat, item.lon, 0, 0, false, elev);
+        if(marker) marker.openPopup();
+        if(window.refreshWeatherIntelligence) window.refreshWeatherIntelligence();
+        setStatus(`Обрано: ${item.label ? item.label + ' · ' : ''}${item.mgrs}`);
+      }
+      refreshChecks();
+    };
+  });
+  bar.querySelectorAll('.fav-star').forEach(btn => {
+    btn.onclick = e => {
+      e.stopPropagation();
+      const c = combined[parseInt(btn.dataset.favIdx, 10)];
+      if(c) toggleCoordFav(c.mgrs, c.lat, c.lon, c.label);
+    };
+  });
+}
+
+function setObserverCoord(lat, lon){
+  $('lat').value = lat.toFixed(6);
+  $('lon').value = lon.toFixed(6);
+  $('mgrs').value = latLonToMgrs(lat, lon);
+  pushCoordHistory(lat, lon);
+}
+
+// === ПРОФІЛЬ А -> Б ===
+async function setTargetAndBuildProfile(lat, lon){
+  stopAuto360();
+  try {
+    const obs = getCurrentObserverCoord();
+    const bd = bearingAndDist(obs.lat, obs.lon, lat, lon);
+    const numSamples = 37;
+    const linePts = [];
+    for(let i = 0; i < numSamples; i++){
+      const t = i / (numSamples - 1);
+      linePts.push({ t, dist: t * bd.distance, lat: obs.lat + (lat - obs.lat) * t, lon: obs.lon + (lon - obs.lon) * t });
+    }
+
+    setStatus(`Побудова профілю Точка А → Ціль Б (${fmt(bd.distance, 0)} м, азимут ${fmt(bd.azimuth, 0)}°)...`);
+    const elevs = await fetchElevations(linePts);
+
+    const obsH = Math.max(0, parseFloat($('obsH').value) || 0);
+    const tgtH = getUavHeight();
+    const freqMHz = parseFloat($('freq').value) || 2400;
+    const fresnelFrac = parseFloat($('fresnelReq').value) || 0.6;
+    const mult = fresnelFrac > 0 ? fresnelFrac : 0.6;
+    const lambda = 299792458 / (freqMHz * 1e6);
+
+    const obsElev = elevs[0] + obsH;
+    const endElev = elevs[numSamples - 1] + tgtH;
+    const totalDist = bd.distance;
+
+    let blocked = false, fresnelBlocked = false, maxFresnelR = 0;
+    const samples = linePts.map((p, i) => {
+      const z = elevs[i];
+      const d1 = p.dist, d2 = Math.max(0, totalDist - d1);
+      const earthDrop = (d1 * d2) / (2 * R_EARTH);
+      const los = obsElev + (endElev - obsElev) * p.t - earthDrop;
+      const f1 = totalDist > 1 ? Math.sqrt((lambda * d1 * d2) / totalDist) : 0;
+      if(f1 > maxFresnelR) maxFresnelR = f1;
+      const fresLow = los - mult * f1;
+      const losOk = (i === 0 || i === numSamples - 1) || (z <= los);
+      const fresOk = (i === 0 || i === numSamples - 1) || (z <= fresLow);
+      if(!losOk) blocked = true;
+      if(!fresOk) fresnelBlocked = true;
+      return {t: p.t, dist: d1, z, lat: p.lat, lon: p.lon, los, fresLow, losOk, fresOk};
+    });
+
+    targetPoint = {lat, lon, elev: elevs[numSamples - 1]};
+    activeProfileData = { mode: 'p2p', samples, maxDist: totalDist, azimuth: bd.azimuth, blocked, fresnelBlocked, obsElev, endElev, maxFresnelR };
+
+    $('clearTargetBtn').classList.remove('hidden');
+    $('profModeBadge').textContent = 'Точка А → Ціль Б';
+    $('azControlsRow').classList.add('hidden');
+    $('empty').classList.add('hidden');
+    $('output').classList.remove('hidden');
+
+    const radioHorKm = calcRadioHorizonKm(obsH, tgtH);
+    const relayInfo = calcRequiredRelayHeight(samples, obsElev, endElev, totalDist, mult, lambda);
+    const rhEl = $('radioHorizonOut');
+    if(rhEl) rhEl.textContent = `${fmt(radioHorKm, 1)} км`;
+    const rlyEl = $('relayHoverOut');
+    if(rlyEl) rlyEl.textContent = relayInfo.needRelay ? `${fmt(obsH + relayInfo.hoverAGL, 0)} м над А (+${fmt(relayInfo.hoverAGL, 0)} м)` : 'Не потрібен';
+
+    lastFlightTrackInfo = {
+      needRelay: relayInfo.needRelay,
+      hoverAGL: relayInfo.hoverAGL,
+      droneUp: relayInfo.droneUp,
+      tgtH,
+      horizonKm: radioHorKm,
+      obsH,
+      azDeg: bd.azimuth,
+      relWind: null,
+      windLoaded: false
+    };
+
+    drawTargetLinkOnMap();
+    renderProfileCanvas(activeProfileData, -1);
+
+    // Завантажуємо вітер для підпису А→Б на карті
+    getWeatherAtHeight(lat, lon, tgtH, false, targetPoint.elev).then(wx => {
+      const rel = wx ? calcWindRelativeToTrack(wx.speed, wx.dir, bd.azimuth) : null;
+      if(lastFlightTrackInfo){
+        lastFlightTrackInfo.relWind = rel;
+        lastFlightTrackInfo.windLoaded = true;
+        updateFlightLabelOnMap();
+      }
+    });
+
+    saveLocalState();
+    refreshChecks();
+    return activeProfileData;
+  } catch (err) {
+    setStatus('Помилка профілю до цілі: ' + err.message, true);
+    return null;
+  }
+}
+
+// === АВТОПОШУК ===
+$('autoBestSpotBtn')?.addEventListener('click', async () => {
+  stopAuto360();
+  try {
+    const origin = getCurrentObserverCoord();
+    const radius = Math.max(50, parseFloat($('searchRadius').value) || 300);
+    const count = parseInt($('searchCandidates').value, 10) || 12;
+    const obsH = Math.max(0, parseFloat($('obsH').value) || 0);
+    const tgtH = getUavHeight();
+    const freqMHz = parseFloat($('freq').value) || 2400;
+    const fresnelFrac = parseFloat($('fresnelReq').value) || 0.6;
+    const mult = fresnelFrac > 0 ? fresnelFrac : 0.6;
+    const lambda = 299792458 / (freqMHz * 1e6);
+
+    const candidates = [{...origin, label: 'Поточний центр', offsetDist: 0, az: 0}];
+    for(let i = 0; i < count; i++){
+      const az = (i * 360) / count;
+      const rad = az * Math.PI / 180;
+      candidates.push({...offsetLatLon(origin.lat, origin.lon, Math.cos(rad) * radius, Math.sin(rad) * radius), label: `Кандидат ${fmt(az, 0)}°`, offsetDist: radius, az});
+    }
+    const checkDist = Math.max(radius * 3, 1000);
+    const ringPts = [];
+    for(let d = 0; d < 8; d++){
+      const rad = (d * 45) * Math.PI / 180;
+      ringPts.push(offsetLatLon(origin.lat, origin.lon, Math.cos(rad) * checkDist, Math.sin(rad) * checkDist));
+    }
+    const midPts = [];
+    for(let cIdx = 0; cIdx < candidates.length; cIdx++){
+      for(let d = 0; d < 8; d++){
+        midPts.push({ lat: (candidates[cIdx].lat + ringPts[d].lat) / 2, lon: (candidates[cIdx].lon + ringPts[d].lon) / 2 });
+      }
+    }
+    setStatus(`Автопошук: аналізую ${candidates.length} позицій у радіусі ${fmt(radius, 0)} м...`);
+    const [candElevs, ringElevs, midElevs] = await Promise.all([fetchElevations(candidates), fetchElevations(ringPts), fetchElevations(midPts)]);
+    let bestIdx = 0, bestScore = -Infinity;
+    const scored = candidates.map((c, idx) => {
+      const hObs = candElevs[idx] + obsH;
+      let clearRays = 0;
+      for(let d = 0; d < 8; d++){
+        const dist = bearingAndDist(c.lat, c.lon, ringPts[d].lat, ringPts[d].lon).distance;
+        const hTgt = ringElevs[d] + tgtH;
+        const midZ = midElevs[idx * 8 + d];
+        const losMid = (hObs + hTgt) / 2 - (dist * dist) / (8 * R_EARTH);
+        const f1Mid = dist > 1 ? Math.sqrt((lambda * dist * dist) / (4 * dist)) : 0;
+        if(midZ <= losMid - mult * f1Mid) clearRays++;
+      }
+      const score = clearRays * 100 + candElevs[idx] * 0.25 - (c.offsetDist / radius) * 2;
+      if(score > bestScore){ bestScore = score; bestIdx = idx; }
+      return {...c, elev: candElevs[idx], clearRays, score};
+    });
+    const winner = scored[bestIdx];
+    previousSpot = {...origin, label: 'Попередня позиція'};
+    setObserverCoord(winner.lat, winner.lon);
+    updateMapMarker(winner.lat, winner.lon, 0, 0, false, winner.elev);
+    setStatus(`Найкраща точка: ${winner.label} (${latLonToMgrs(winner.lat, winner.lon)}, висота ${fmt(winner.elev, 1)} м, відкрито ${winner.clearRays}/8 напрямків).`);
+    refreshChecks();
+  } catch (err) {
+    setStatus('Помилка автопошуку: ' + err.message, true);
+  }
+});
+
+// === ТЕПЛОКАРТА, 360° ДІАГРАМА ТА ПРОФІЛЬ ===
+function colorRamp(t){
+  const stops = [[0,[29,78,216]],[0.25,[6,182,212]],[0.5,[34,197,94]],[0.75,[234,179,8]],[1,[239,68,68]]];
+  for(let i=0;i<stops.length-1;i++){
+    if(t>=stops[i][0] && t<=stops[i+1][0]){
+      const f = (t-stops[i][0])/(stops[i+1][0]-stops[i][0]), c1=stops[i][1], c2=stops[i+1][1];
+      return `rgb(${Math.round(c1[0]+(c2[0]-c1[0])*f)},${Math.round(c1[1]+(c2[1]-c1[1])*f)},${Math.round(c1[2]+(c2[2]-c1[2])*f)})`;
+    }
+  }
+  return 'rgb(239,68,68)';
+}
+
+function sampleMatrixBilinear(matrix, n, rf, cf){
+  const rClamped = Math.max(0, Math.min(n - 1, rf));
+  const cClamped = Math.max(0, Math.min(n - 1, cf));
+  const rLow = Math.floor(rClamped), rHigh = Math.min(n - 1, rLow + 1);
+  const cLow = Math.floor(cClamped), cHigh = Math.min(n - 1, cLow + 1);
+  const fr = rClamped - rLow, fc = cClamped - cLow;
+  const zTop = matrix[rLow][cLow] * (1 - fc) + matrix[rLow][cHigh] * fc;
+  const zBot = matrix[rHigh][cLow] * (1 - fc) + matrix[rHigh][cHigh] * fc;
+  return zTop * (1 - fr) + zBot * fr;
+}
+
+function getMaxRayDistance(azimuthDeg, halfWidthM, halfLengthM, isCircle){
+  if(isCircle) return Math.min(halfWidthM, halfLengthM);
+  const rad = azimuthDeg * Math.PI / 180;
+  const sinA = Math.abs(Math.sin(rad)), cosA = Math.abs(Math.cos(rad));
+  const tx = sinA > 1e-6 ? halfWidthM / sinA : Infinity;
+  const ty = cosA > 1e-6 ? halfLengthM / cosA : Infinity;
+  return Math.min(tx, ty);
+}
+
+function buildAzimuthProfileData(state, azimuthDeg, numSamples = 29){
+  const {n, matrix, dx, dy, midRow, obsH, tgtH, freqMHz, fresnelFrac, center, isCircle} = state;
+  const halfW = ((n - 1) * dx) / 2, halfH = ((n - 1) * dy) / 2;
+  const maxDist = getMaxRayDistance(azimuthDeg, halfW, halfH, isCircle);
+  const rad = azimuthDeg * Math.PI / 180, sinA = Math.sin(rad), cosA = Math.cos(rad);
+  const lambda = 299792458 / (freqMHz * 1e6), mult = fresnelFrac > 0 ? fresnelFrac : 0.6;
+
+  const samples = [];
+  for(let i = 0; i < numSamples; i++){
+    const t = i / (numSamples - 1), dist = t * maxDist;
+    const dyNorth = cosA * dist, dxEast = sinA * dist;
+    const rf = midRow - dyNorth / Math.max(dy, 1e-6), cf = midRow + dxEast / Math.max(dx, 1e-6);
+    const z = sampleMatrixBilinear(matrix, n, rf, cf);
+    const ll = offsetLatLon(center.lat, center.lon, dyNorth, dxEast);
+    samples.push({t, dist, z, lat: ll.lat, lon: ll.lon});
+  }
+
+  const obsElev = samples[0].z + obsH, endElev = samples[numSamples - 1].z + tgtH;
+  let blocked = false, fresnelBlocked = false, maxFresnelR = 0;
+  for(let i = 0; i < numSamples; i++){
+    const s = samples[i], d1 = s.dist, d2 = maxDist - d1;
+    const earthDrop = (d1 * d2) / (2 * R_EARTH);
+    const los = obsElev + (endElev - obsElev) * s.t - earthDrop;
+    const f1 = maxDist > 1 ? Math.sqrt((lambda * d1 * d2) / maxDist) : 0;
+    if(f1 > maxFresnelR) maxFresnelR = f1;
+    const fresLow = los - mult * f1;
+    s.los = los; s.fresLow = fresLow;
+    s.losOk = (i === 0) || (s.z <= los);
+    s.fresOk = (i === 0) || (s.z <= fresLow);
+    if(!s.losOk) blocked = true;
+    if(!s.fresOk) fresnelBlocked = true;
+  }
+  return { mode: 'azimuth', azimuth: azimuthDeg, maxDist, samples, obsElev, endElev, blocked, fresnelBlocked, maxFresnelR };
+}
+
+function checkRayFromObserver(matrix, n, r0, c0, r1, c1, obsH, tgtH, dx, dy, freqMHz, fresnelFrac){
+  if(r0 === r1 && c0 === c1) return {los: true, fresnelOk: true};
+  const h0 = matrix[r0][c0] + obsH, h1 = matrix[r1][c1] + tgtH;
+  const totalDist = Math.hypot((c1 - c0) * dx, (r1 - r0) * dy);
+  const lambda = 299792458 / (freqMHz * 1e6);
+  const steps = Math.max(Math.abs(r1 - r0), Math.abs(c1 - c0)) * 4;
+  let los = true, fresnelOk = true;
+  for(let s = 1; s < steps; s++){
+    const t = s / steps;
+    const terrainZ = sampleMatrixBilinear(matrix, n, r0 + (r1 - r0) * t, c0 + (c1 - c0) * t);
+    const d1 = t * totalDist, d2 = totalDist - d1;
+    const rayZ = h0 + (h1 - h0) * t - (d1 * d2) / (2 * R_EARTH);
+    if(terrainZ > rayZ) los = false;
+    if(fresnelFrac > 0 && totalDist > 1){
+      const f1 = Math.sqrt((lambda * d1 * d2) / totalDist);
+      if(terrainZ > rayZ - fresnelFrac * f1) fresnelOk = false;
+    }
+  }
+  return {los, fresnelOk};
+}
+
+function drawHeatmap(matrix, rayMatrix, n, minE, maxE){
+  const canvas = $('heatmap'), ctx = canvas.getContext('2d');
+  const w = canvas.width, h = canvas.height;
+  ctx.clearRect(0, 0, w, h);
+  const cellW = w / n, cellH = h / n, range = Math.max(maxE - minE, 0.1), mid = Math.floor(n / 2);
+  for(let r=0;r<n;r++){
+    for(let c=0;c<n;c++){
+      const val = matrix[r][c];
+      ctx.fillStyle = colorRamp((val - minE)/range);
+      ctx.fillRect(c*cellW, r*cellH, cellW+0.5, cellH+0.5);
+      if(!(r === mid && c === mid)){
+        const cell = rayMatrix[r][c];
+        ctx.strokeStyle = !cell.los ? 'rgba(255,107,107,0.92)' : (!cell.fresnelOk ? 'rgba(243,201,105,0.92)' : 'rgba(91,227,125,0.92)');
+        ctx.lineWidth = 2; ctx.strokeRect(c*cellW+2, r*cellH+2, cellW-4, cellH-4);
+      }
+      ctx.fillStyle = 'rgba(0,0,0,0.58)'; ctx.font = 'bold 11px system-ui, sans-serif';
+      ctx.textAlign = 'center'; ctx.textBaseline = 'middle';
+      ctx.fillText(Math.round(val)+'м', c*cellW+cellW/2, r*cellH+cellH/2);
+      if(r === mid && c === mid){
+        ctx.strokeStyle = '#ffffff'; ctx.lineWidth = 2.5; ctx.strokeRect(c*cellW+2, r*cellH+2, cellW-4, cellH-4);
+        ctx.fillStyle = '#ffffff'; ctx.font = 'bold 10px system-ui, sans-serif';
+        ctx.fillText('● ОКО', c*cellW+cellW/2, r*cellH+cellH/2 - 12);
+      }
+    }
+  }
+}
+
+function drawPolar360(sectors, activeAz = currentAzimuth){
+  const canvas = $('polarCanvas'), ctx = canvas.getContext('2d');
+  const w = canvas.width, h = canvas.height;
+  ctx.clearRect(0, 0, w, h);
+  const cx = w / 2, cy = h / 2, maxR = Math.min(w, h) * 0.38;
+  ctx.strokeStyle = '#293b55'; ctx.lineWidth = 1;
+  [0.33, 0.66, 1].forEach(k => { ctx.beginPath(); ctx.arc(cx, cy, maxR * k, 0, Math.PI * 2); ctx.stroke(); });
+  ctx.fillStyle = '#9eb0c8'; ctx.font = 'bold 11px system-ui, sans-serif'; ctx.textAlign = 'center';
+  ctx.fillText('Пн (0°)', cx, cy - maxR - 8); ctx.fillText('Пд (180°)', cx, cy + maxR + 16);
+  ctx.textAlign = 'left'; ctx.fillText('Сх (90°)', cx + maxR + 8, cy + 4);
+  ctx.textAlign = 'right'; ctx.fillText('Зх (270°)', cx - maxR - 8, cy + 4);
+
+  const n = sectors.length, stepAng = (Math.PI * 2) / n;
+  for(let i = 0; i < n; i++){
+    const s = sectors[i];
+    const startA = (s.az - 90) * Math.PI / 180 - stepAng / 2, endA = startA + stepAng;
+    const rad = Math.max(0.18, s.clearRatio) * maxR;
+    ctx.beginPath(); ctx.moveTo(cx, cy); ctx.arc(cx, cy, rad, startA, endA); ctx.closePath();
+    ctx.fillStyle = s.clearRatio >= 0.75 ? 'rgba(91,227,125,0.65)' : (s.clearRatio >= 0.4 ? 'rgba(243,201,105,0.65)' : 'rgba(255,107,107,0.65)');
+    ctx.fill(); ctx.strokeStyle = '#0b1526'; ctx.lineWidth = 1; ctx.stroke();
+  }
+  const rayRad = (activeAz - 90) * Math.PI / 180;
+  const rx = cx + Math.cos(rayRad) * maxR, ry = cy + Math.sin(rayRad) * maxR;
+  ctx.strokeStyle = '#ffffff'; ctx.lineWidth = 2.5; ctx.beginPath(); ctx.moveTo(cx, cy); ctx.lineTo(rx, ry); ctx.stroke();
+  ctx.fillStyle = '#45c6b0'; ctx.beginPath(); ctx.arc(cx, cy, 4.5, 0, Math.PI * 2); ctx.fill();
+  ctx.fillStyle = '#f3c969'; ctx.beginPath(); ctx.arc(rx, ry, 5, 0, Math.PI * 2); ctx.fill();
+}
+
+function renderProfileCanvas(profData, highlightIdx = -1){
+  activeProfileData = profData;
+  const canvas = $('profile'), ctx = canvas.getContext('2d');
+  const w = canvas.width, h = canvas.height;
+  ctx.clearRect(0, 0, w, h);
+
+  const samples = profData.samples, n = samples.length;
+  let minY = Math.min(...samples.map(s => Math.min(s.z, s.fresLow)));
+  let maxY = Math.max(...samples.map(s => Math.max(s.z, s.los)));
+  if(maxY - minY < 10){ minY -= 5; maxY += 5; }
+
+  const pad = 34, plotW = w - pad*2, plotH = h - pad*2, range = Math.max(maxY - minY, 1);
+  const toX = i => pad + (i/(n-1))*plotW, toY = v => h - pad - ((v - minY)/range)*plotH;
+
+  ctx.strokeStyle = '#1c2b44'; ctx.lineWidth = 1;
+  for(let g = 0; g <= 3; g++){ const gy = pad + (g / 3) * plotH; ctx.beginPath(); ctx.moveTo(pad, gy); ctx.lineTo(w - pad, gy); ctx.stroke(); }
+  ctx.strokeStyle = '#293b55'; ctx.beginPath(); ctx.moveTo(pad,pad); ctx.lineTo(pad,h-pad); ctx.lineTo(w-pad,h-pad); ctx.stroke();
+
+  ctx.beginPath();
+  samples.forEach((s,i)=>{ if(i===0) ctx.moveTo(toX(i),toY(s.z)); else ctx.lineTo(toX(i),toY(s.z)); });
+  ctx.lineTo(toX(n-1), h-pad); ctx.lineTo(toX(0), h-pad); ctx.closePath();
+  ctx.fillStyle = 'rgba(69,198,176,0.22)'; ctx.fill();
+
+  ctx.beginPath();
+  samples.forEach((s,i)=>{ if(i===0) ctx.moveTo(toX(i),toY(s.z)); else ctx.lineTo(toX(i),toY(s.z)); });
+  ctx.strokeStyle = '#45c6b0'; ctx.lineWidth = 2.5; ctx.stroke();
+
+  ctx.beginPath();
+  samples.forEach((s,i)=>{ if(i===0) ctx.moveTo(toX(i),toY(s.fresLow)); else ctx.lineTo(toX(i),toY(s.fresLow)); });
+  ctx.setLineDash([5,4]); ctx.strokeStyle = '#f3c969'; ctx.lineWidth = 1.5; ctx.stroke(); ctx.setLineDash([]);
+
+  ctx.beginPath();
+  samples.forEach((s,i)=>{ if(i===0) ctx.moveTo(toX(i),toY(s.los)); else ctx.lineTo(toX(i),toY(s.los)); });
+  ctx.strokeStyle = profData.blocked ? '#ff6b6b' : '#5be37d'; ctx.lineWidth = 2.4; ctx.stroke();
+
+  ctx.fillStyle = '#ffffff'; ctx.beginPath(); ctx.arc(toX(0), toY(profData.obsElev), 5.5, 0, Math.PI*2); ctx.fill();
+  ctx.font = 'bold 10px system-ui, sans-serif'; ctx.textAlign = 'left'; ctx.fillText('● ОКО (А)', toX(0) + 6, pad + 10);
+
+  if(profData.mode === 'p2p'){
+    ctx.fillStyle = '#45c6b0'; ctx.beginPath(); ctx.arc(toX(n-1), toY(profData.endElev), 5.5, 0, Math.PI*2); ctx.fill();
+    ctx.textAlign = 'right'; ctx.fillText('🎯 ЦІЛЬ (Б)', toX(n-1) - 6, pad + 10);
+  }
+
+  if(highlightIdx >= 0 && highlightIdx < n){
+    const s = samples[highlightIdx], hx = toX(highlightIdx), hy = toY(s.z);
+    ctx.strokeStyle = '#f3c969'; ctx.lineWidth = 1.5; ctx.beginPath(); ctx.moveTo(hx, pad); ctx.lineTo(hx, h-pad); ctx.stroke();
+    ctx.fillStyle = '#f3c969'; ctx.beginPath(); ctx.arc(hx, hy, 5, 0, Math.PI*2); ctx.fill();
+  }
+
+  ctx.fillStyle = '#9eb0c8'; ctx.font = '11px system-ui, sans-serif'; ctx.textAlign = 'left';
+  ctx.fillText(Math.round(maxY)+' м', 4, pad+4); ctx.fillText(Math.round(minY)+' м', 4, h-pad);
+  ctx.textAlign = 'center';
+  ctx.fillText('0 м', pad + 12, h - 10); ctx.fillText(`${fmt(profData.maxDist/2,0)} м`, pad + plotW/2, h - 10); ctx.fillText(`${fmt(profData.maxDist,0)} м`, w - pad - 18, h - 10);
+  $('azBadge').textContent = azLabel(profData.azimuth);
+  return profData;
+}
+
+function drawRadialProfileAzimuth(state, azimuthDeg, highlightIdx = -1){
+  $('profModeBadge').textContent = '360° Азимут';
+  $('azControlsRow').classList.remove('hidden');
+  return renderProfileCanvas(buildAzimuthProfileData(state, azimuthDeg, 29), highlightIdx);
+}
+
+function setProfileAzimuth(deg){
+  currentAzimuth = ((Math.round(deg) % 360) + 360) % 360;
+  $('azSlider').value = currentAzimuth;
+  if(!scanState) return;
+  drawPolar360(scanState.sectors, currentAzimuth);
+  drawRadialProfileAzimuth(scanState, currentAzimuth);
+}
+
+$('azSlider').addEventListener('input', e => { stopAuto360(); setProfileAzimuth(parseFloat(e.target.value)); });
+document.querySelectorAll('[data-az]').forEach(btn => {
+  btn.addEventListener('click', () => { stopAuto360(); setProfileAzimuth(parseFloat(btn.dataset.az)); });
+});
+
+function stopAuto360(){
+  if(auto360Timer){ clearInterval(auto360Timer); auto360Timer = null; $('autoScan360Btn').classList.remove('active'); $('autoScan360Btn').textContent = '🔄 Авто 360°'; }
+}
+
+$('autoScan360Btn').addEventListener('click', () => {
+  if(!scanState) return;
+  if(auto360Timer) stopAuto360();
+  else {
+    $('autoScan360Btn').classList.add('active'); $('autoScan360Btn').textContent = '⏹ Стоп';
+    auto360Timer = setInterval(() => setProfileAzimuth(currentAzimuth + 3), 60);
+  }
+});
+
+function handlePolarPointer(clientX, clientY){
+  if(!scanState) return;
+  stopAuto360();
+  const rect = $('polarCanvas').getBoundingClientRect();
+  const az = ((Math.atan2(clientX - (rect.left + rect.width / 2), -(clientY - (rect.top + rect.height / 2))) * 180 / Math.PI) + 360) % 360;
+  setProfileAzimuth(az);
+}
+$('polarCanvas').addEventListener('click', e => handlePolarPointer(e.clientX, e.clientY));
+$('polarCanvas').addEventListener('pointermove', e => { if(e.buttons === 1 || e.pointerType === 'touch') handlePolarPointer(e.clientX, e.clientY); });
+
+function inspectPointAt(lat, lon, elev, statusLabel, highlightIdx = -1){
+  const obs = getSafeObserverCoord();
+  const bd = bearingAndDist(obs.lat, obs.lon, lat, lon);
+  const mgrsStr = latLonToMgrs(lat, lon);
+  const uavH = getUavHeight();
+  lastPicked = {lat, lon, elev, mgrs: mgrsStr, azimuth: bd.azimuth, distance: bd.distance, label: statusLabel};
+
+  const info = $('pickInfo');
+  info.innerHTML = `
+    <b>${statusLabel}</b>
+    <div id="pickVerdict" class="flight-verdict caution">⏳ Аналіз умов польоту...</div>
+    <div id="pickAdv"></div>
+    <span style="color:#9eb0c8">НП:</span> <b id="pickPlace">визначення...</b> · <span style="color:#9eb0c8">Висота:</span> <b>${fmt(elev,1)} м н.р.м.</b><br>
+    <span style="color:#9eb0c8">Температура:</span> <b id="pickTemp">визначення...</b><br>
+    <span style="color:#9eb0c8">Вітер (${fmt(uavH,0)} м):</span> <b id="pickWind">визначення...</b><br>
+    <span style="color:#9eb0c8">Опади:</span> <b id="pickPrecip">визначення...</b> · <span style="color:#9eb0c8">Туман:</span> <b id="pickFog">визначення...</b><br>
+    <span style="color:#9eb0c8">Висота хмар:</span> <b id="pickCbase">визначення...</b><div id="pickModels"></div>
+    ${mgrsActionsHtml(mgrsStr, 'mgrs-chip-dark')}
+    <div style="margin-top:4px;color:#9eb0c8">Азимут: <b style="color:#edf4ff">${fmt(bd.azimuth,0)}°</b> · Дальність: <b style="color:#edf4ff">${fmt(bd.distance,0)} м</b></div>
+  `;
+  info.classList.remove('hidden');
+
+  getPlaceNameShort(lat, lon).then(name => { const el = $('pickPlace'); if(el) el.textContent = name; });
+  getWeatherAtHeight(lat, lon, uavH, false, elev).then(wx => {
+    const elT = $('pickTemp'), elW = $('pickWind'), elP = $('pickPrecip'), elF = $('pickFog'), elC = $('pickCbase'), elV = $('pickVerdict');
+    if(elT) elT.textContent = formatTempLine(wx);
+    if(elW) elW.textContent = formatWindLine(wx);
+    if(elP) elP.textContent = formatPrecipLine(wx);
+    if(elF) elF.textContent = formatFogLine(wx);
+    if(elC) elC.textContent = formatCloudBaseLine(wx && wx.cloudBase, uavH);
+    const elM = $('pickModels'); if(elM) elM.innerHTML = buildModelBreakdownHtml(lat, lon, uavH);
+    if(elV){ const v = getFlightVerdict(wx); elV.className = `flight-verdict ${v.cls}`; elV.textContent = v.text; }
+    const elA = $('pickAdv'); if(elA) elA.innerHTML = renderFlightAdvisoryHtml(wx);
+  });
+
+  if(highlightIdx >= 0 && activeProfileData) renderProfileCanvas(activeProfileData, highlightIdx);
+  if(map){
+    if(pickMarker) map.removeLayer(pickMarker);
+    pickMarker = L.circleMarker([lat, lon], { radius: 8, color: '#0b1220', weight: 2, fillColor: '#f3c969', fillOpacity: 1 }).addTo(map);
+    attachLivePointDetails(pickMarker, `📌 ${statusLabel}`, lat, lon, `Азимут: <b>${fmt(bd.azimuth,0)}°</b> · Дальність: <b>${fmt(bd.distance,0)} м</b>`, elev);
+    pickMarker.openPopup();
+  }
+}
+
+function handleProfilePointer(clientX){
+  if(!activeProfileData) return;
+  const rect = $('profile').getBoundingClientRect();
+  const clickX = (clientX - rect.left) * ($('profile').width / rect.width);
+  const pad = 34, plotW = $('profile').width - pad*2;
+  const idx = Math.round(Math.max(0, Math.min(1, (clickX - pad) / plotW)) * (activeProfileData.samples.length - 1));
+  const s = activeProfileData.samples[idx];
+  const stateTxt = !s.losOk ? 'ТІНЬ LOS' : (!s.fresOk ? 'ТІНЬ F1' : 'ЧИСТО');
+  const prefix = activeProfileData.mode === 'p2p' ? 'Лінія А→Б' : `Промінь ${azLabel(activeProfileData.azimuth)}`;
+  inspectPointAt(s.lat, s.lon, s.z, `${prefix} · ${stateTxt}`, idx);
+}
+
+$('profile').addEventListener('click', e => handleProfilePointer(e.clientX));
+$('profile').addEventListener('pointermove', e => { if(e.buttons === 1 || e.pointerType === 'touch') handleProfilePointer(e.clientX); });
+
+$('heatmap').addEventListener('click', e => {
+  if(!scanState) return;
+  const rect = $('heatmap').getBoundingClientRect();
+  const c = Math.max(0, Math.min(scanState.n - 1, Math.floor(((e.clientX - rect.left) * ($('heatmap').width / rect.width)) / ($('heatmap').width / scanState.n))));
+  const r = Math.max(0, Math.min(scanState.n - 1, Math.floor(((e.clientY - rect.top) * ($('heatmap').height / rect.height)) / ($('heatmap').height / scanState.n))));
+  const pt = scanState.points[r * scanState.n + c], elev = scanState.matrix[r][c], ray = scanState.rayMatrix[r][c];
+  const bd = bearingAndDist(scanState.center.lat, scanState.center.lon, pt.lat, pt.lon);
+  setProfileAzimuth(bd.azimuth);
+  const stateTxt = !ray.los ? 'ТІНЬ LOS' : (!ray.fresnelOk ? 'ТІНЬ F1' : 'ЧИСТО');
+  inspectPointAt(pt.lat, pt.lon, elev, `Клітинка [${r+1},${c+1}] · ${stateTxt}`);
+});
+
+function saveLocalState(){
+  try {
+    localStorage.setItem(STORAGE_KEY, JSON.stringify({
+      savedAt: new Date().toISOString(), scanState, pois, targetPoint, activeProfileData, currentAzimuth, lastFlightTrackInfo,
+      outputs: {
+        centerOut: $('centerOut').textContent, viewshedOut: $('viewshedOut').textContent, azimuthOut: $('azimuthOut').textContent,
+        dhOut: $('dhOut').textContent, minMaxOut: $('minMaxOut').textContent, slopeOut: $('slopeOut').textContent,
+        curvOut: $('curvOut').textContent, typeOut: $('typeOut').textContent, earthOut: $('earthOut').textContent,
+        fresnelOut: $('fresnelOut').textContent, legMin: $('legMin').textContent, legMid: $('legMid').textContent,
+        legMax: $('legMax').textContent, summary: $('summary').textContent
+      }
+    }));
+  } catch {}
+}
+
+function downloadFile(filename, content, mime){
+  const blob = new Blob([content], {type: mime});
+  const url = URL.createObjectURL(blob);
+  const a = document.createElement('a'); a.href = url; a.download = filename; a.click();
+  setTimeout(() => URL.revokeObjectURL(url), 1000);
+}
+
+$('exportJsonBtn').addEventListener('click', () => {
+  if(!scanState && !activeProfileData) return setStatus('Немає даних для експорту.', true);
+  downloadFile(`terrain_scan_${Date.now()}.json`, JSON.stringify({scanState, targetPoint, activeProfileData, pois}, null, 2), 'application/json');
+  setStatus('Експортовано JSON.');
+});
+
+$('exportCsvBtn').addEventListener('click', () => {
+  if(!scanState) return setStatus('Немає даних сітки сканування для CSV.', true);
+  const rows = ['row,col,lat,lon,mgrs,elev_m,los,fresnel_ok,azimuth_deg,dist_m'];
+  for(let r=0;r<scanState.n;r++){
+    for(let c=0;c<scanState.n;c++){
+      const pt = scanState.points[r*scanState.n+c], el = scanState.matrix[r][c], ry = scanState.rayMatrix[r][c];
+      const bd = bearingAndDist(scanState.center.lat, scanState.center.lon, pt.lat, pt.lon);
+      rows.push(`${r+1},${c+1},${pt.lat.toFixed(6)},${pt.lon.toFixed(6)},"${latLonToMgrs(pt.lat,pt.lon)}",${el.toFixed(2)},${ry.los?1:0},${ry.fresnelOk?1:0},${bd.azimuth.toFixed(1)},${bd.distance.toFixed(1)}`);
+    }
+  }
+  downloadFile(`terrain_scan_${Date.now()}.csv`, rows.join('\n'), 'text/csv;charset=utf-8;');
+  setStatus('Експортовано CSV.');
+});
+
+// === ГОЛОВНИЙ СКАН ===
+$('scanBtn').addEventListener('click', async () => {
+  stopAuto360();
+  const btn = $('scanBtn'); btn.disabled = true; $('status').classList.add('hidden');
+  try {
+    const center = getCurrentObserverCoord();
+    const dia = parseFloat($('diameter').value) || 2000;
+    if(!(dia>0)) throw new Error('Введіть додатний діаметр.');
+    const lengthM = dia, widthM = dia, dMax = dia/2, isCircle = true;
+
+    updateMapMarker(center.lat, center.lon, lengthM, widthM, isCircle, null);
+    const n = 7, dx = widthM/(n-1), dy = lengthM/(n-1), points = [];
+    for(let r=0;r<n;r++) for(let c=0;c<n;c++) points.push(offsetLatLon(center.lat, center.lon, lengthM/2 - r*dy, -widthM/2 + c*dx));
+
+    setStatus(`Запит висот DEM (${points.length} точок)...`);
+    let elevations, isOffline = false;
+    try {
+      elevations = await fetchElevations(points);
+      $('modeBadge').textContent = 'РЕАЛЬНИЙ DEM'; $('modeBadge').className = 'badge ok';
+    } catch {
+      isOffline = true;
+      elevations = points.map((p,idx)=>{ const r=Math.floor(idx/n), c=idx%n, d=Math.hypot(lengthM/2-r*dy, -widthM/2+c*dx); return -(R_EARTH - Math.sqrt(R_EARTH*R_EARTH - d*d)); });
+      $('modeBadge').textContent = 'ОФЛАЙН (СФЕРА)'; $('modeBadge').className = 'badge warn';
+      setStatus('Немає з’єднання з сервером висот — показано сферичну кривизну Землі.', true);
+    }
+
+    const matrix = []; let minE=Infinity, maxE=-Infinity, sumE=0;
+    for(let r=0;r<n;r++){ const row=[]; for(let c=0;c<n;c++){ const v=elevations[r*n+c]; row.push(v); if(v<minE)minE=v; if(v>maxE)maxE=v; sumE+=v; } matrix.push(row); }
+    const avgE = sumE/elevations.length, dH = maxE - minE;
+
+    const obsH = Math.max(0, parseFloat($('obsH').value)||0), tgtH = getUavHeight(), freqMHz = parseFloat($('freq').value)||2400;
+    const fresnelFrac = 0.6, raysCount = 16, mid = Math.floor(n/2);
+
+    const rayMatrix = []; let losCount = 0, fresCount = 0;
+    for(let r=0;r<n;r++){
+      const rRow = [];
+      for(let c=0;c<n;c++){
+        const res = checkRayFromObserver(matrix, n, mid, mid, r, c, obsH, tgtH, dx, dy, freqMHz, fresnelFrac);
+        rRow.push(res); if(res.los) losCount++; if(res.los && res.fresnelOk) fresCount++;
+      }
+      rayMatrix.push(rRow);
+    }
+
+    const sectors = [], stepsPerRay = 12;
+    for(let i=0;i<raysCount;i++){
+      const az = (i * 360) / raysCount, rad = az * Math.PI / 180, rayMax = getMaxRayDistance(az, widthM/2, lengthM/2, isCircle);
+      let okSteps = 0;
+      for(let k=1;k<=stepsPerRay;k++){
+        const dist = (rayMax * k) / stepsPerRay;
+        const r1 = Math.max(0, Math.min(n-1, Math.round(mid - (Math.cos(rad) * dist) / Math.max(dy, 1))));
+        const c1 = Math.max(0, Math.min(n-1, Math.round(mid + (Math.sin(rad) * dist) / Math.max(dx, 1))));
+        const check = checkRayFromObserver(matrix, n, mid, mid, r1, c1, obsH, tgtH, dx, dy, freqMHz, fresnelFrac);
+        if(check.los && check.fresnelOk) okSteps++;
+      }
+      sectors.push({az, clearRatio: okSteps / stepsPerRay});
+    }
+    const sortedSec = [...sectors].sort((a,b) => b.clearRatio - a.clearRatio);
+    const bestAz = sortedSec[0], worstAz = sortedSec[sortedSec.length - 1];
+
+    let maxSlopeDeg=0, sumCurv=0, curvCount=0;
+    for(let r=1;r<n-1;r++) for(let c=1;c<n-1;c++){
+      const dzdx=(matrix[r][c+1]-matrix[r][c-1])/(2*dx), dzdy=(matrix[r-1][c]-matrix[r+1][c])/(2*dy);
+      const slopeDeg = Math.atan(Math.hypot(dzdx,dzdy))*180/Math.PI; if(slopeDeg>maxSlopeDeg) maxSlopeDeg=slopeDeg;
+      sumCurv += ((matrix[r][c+1]-2*matrix[r][c]+matrix[r][c-1])/(dx*dx) + (matrix[r+1][c]-2*matrix[r][c]+matrix[r-1][c])/(dy*dy))*1e6; curvCount++;
+    }
+    const avgCurv = curvCount>0 ? sumCurv/curvCount : 0;
+    const terrainType = avgCurv < -25 ? 'Опукла (пагорб/хребет)' : (avgCurv > 25 ? 'Увігнута (балка/долина)' : 'Рівнинна / схил');
+    const sagitta = R_EARTH - Math.sqrt(R_EARTH*R_EARTH - dMax*dMax);
+
+    scanState = {n, center, points, matrix, rayMatrix, sectors, widthM, lengthM, isCircle, dx, dy, midRow: mid, obsH, tgtH, freqMHz, fresnelFrac, maxSlopeDeg, losCount, fresCount};
+    currentAzimuth = Math.round(bestAz.az) % 360; $('azSlider').value = currentAzimuth;
+
+    updateMapMarker(center.lat, center.lon, lengthM, widthM, isCircle, matrix[mid][mid]);
+    drawHeatmap(matrix, rayMatrix, n, minE, maxE); drawPolar360(sectors, currentAzimuth);
+    const profRes = targetPoint ? await setTargetAndBuildProfile(targetPoint.lat, targetPoint.lon) : drawRadialProfileAzimuth(scanState, currentAzimuth);
+
+    $('centerOut').textContent = `${latLonToMgrs(center.lat, center.lon)} (${fmt(matrix[mid][mid],0)}м)`;
+    $('viewshedOut').textContent = `LOS ${losCount}/${n*n} · F1 ${fresCount}/${n*n}`;
+    $('azimuthOut').textContent = `Краще ${fmt(bestAz.az,0)}° · Тінь ${fmt(worstAz.az,0)}°`;
+    $('dhOut').textContent = `${fmt(dH,1)} м`; $('minMaxOut').textContent = `${fmt(minE,0)} / ${fmt(maxE,0)} м`;
+    $('slopeOut').textContent = `${fmt(maxSlopeDeg,1)}°`; $('curvOut').textContent = `${fmt(avgCurv,1)} м/км²`;
+    $('typeOut').textContent = terrainType; $('earthOut').textContent = `${fmt(sagitta,4)} м`;
+    $('fresnelOut').textContent = `${fmt((profRes && profRes.maxFresnelR) || 0, 1)} м`;
+    if($('radioHorizonOut')) $('radioHorizonOut').textContent = `${fmt(calcRadioHorizonKm(obsH, tgtH), 1)} км`;
+    if($('relayHoverOut') && (!targetPoint)) $('relayHoverOut').textContent = 'Задайте ціль Б';
+    $('legMin').textContent = `Мін: ${fmt(minE,1)} м`; $('legMid').textContent = `Сер: ${fmt(avgE,1)} м`; $('legMax').textContent = `Макс: ${fmt(maxE,1)} м`;
+    $('pickInfo').classList.add('hidden');
+    if(pickMarker && map){ map.removeLayer(pickMarker); pickMarker = null; }
+
+    $('summary').textContent = isOffline
+      ? `Офлайн-режим: сферичне опущення краю Землі на радіусі ${fmt(dMax,0)} м становить ${fmt(sagitta,4)} м.`
+      : `Відкритий LOS: ${losCount}/${n*n} (${fmt(losCount/(n*n)*100,0)}%), чистий зв'язок із запасом F1: ${fresCount}/${n*n}.`;
+
+    $('empty').classList.add('hidden'); $('output').classList.remove('hidden');
+    saveLocalState();
+    refreshChecks();
+    if(!isOffline) setStatus('Сканування виконано.');
+  } catch (err) { setStatus('Помилка: ' + err.message, true); }
+  finally { btn.disabled = false; }
+});
+
+$('clearBtn').addEventListener('click', () => {
+  stopAuto360(); targetPoint = null; previousSpot = null; activeProfileData = null;
+  $('mgrs').value=''; $('lat').value=''; $('lon').value='';
+  $('status').classList.add('hidden'); $('output').classList.add('hidden'); $('empty').classList.remove('hidden');
+  $('pickInfo')?.classList.add('hidden'); $('clearTargetBtn').classList.add('hidden');
+  $('searchResults').classList.add('hidden');
+  $('modeBadge').textContent='очікування'; $('modeBadge').className='badge';
+  scanState = null; lastPicked = null; localStorage.removeItem(STORAGE_KEY);
+  [marker, zoneLayer, targetMarker, pickMarker].forEach(l => l && map && map.removeLayer(l));
+  if(linkGroupLayer) linkGroupLayer.clearLayers();
+  if(rangeRingsLayer) rangeRingsLayer.clearLayers();
+  if(flightLabelMarker && map){ map.removeLayer(flightLabelMarker); flightLabelMarker = null; }
+  lastFlightTrackInfo = null;
+  marker = zoneLayer = targetMarker = pickMarker = null;
+  refreshChecks();
+});
+
+// === ФОНОВИЙ РОЗУМНИЙ РАДНИК ===
+// Перевірка формату MGRS біля поля та оновлення рядків А→Б у вікні
+function refreshChecks(){
+  const box = $('mgrsError');
+  if(box){
+    const c = validateMgrsFormat($('mgrs').value);
+    box.textContent = c.ok ? '' : `⚠️ MGRS: ${c.reason}`;
+    box.classList.toggle('hidden', c.ok);
+  }
+  updateFlightLabelOnMap();
+}
+
+function initChecks(){
+  ['input','change'].forEach(ev => $('mgrs')?.addEventListener(ev, refreshChecks));
+  refreshChecks();
+}
+
+// === РЕНДЕРИНГ ТАБЛИЦІ ВИДИМОСТІ ПОГОДИННО (3, 6, 12, 24 ГОД) ===
+function classifyFlightVisibility(visM, wmo, precipMm){
+  const isFog = isFogWmo(wmo);
+  if(isFog || (Number.isFinite(visM) && visM < 1500)){
+    return { cls: 'bad', label: 'Погана видимість' };
+  }
+  if((Number.isFinite(visM) && visM < 5000) || (Number.isFinite(precipMm) && precipMm >= 0.5)){
+    return { cls: 'warn', label: 'Обмежена / помірна' };
+  }
+  return { cls: 'good', label: 'Добра видимість' };
+}
+
+function renderHourlyVisibilityTable(){
+  const tbody = $('wiVisTableBody');
+  if(!tbody) return;
+  if(!Array.isArray(wiHourlyVisibilityRows) || !wiHourlyVisibilityRows.length){
+    tbody.innerHTML = '<tr><td colspan="5" style="color:var(--muted);text-align:center;padding:12px">Немає погодинних даних. Натисніть «ОНОВИТИ ПОГОДУ».</td></tr>';
+    return;
+  }
+
+  const slice = wiHourlyVisibilityRows.slice(0, wiSelectedVisHours);
+  tbody.innerHTML = slice.map((row, idx) => {
+    const prev = idx > 0 ? slice[idx - 1].visM : row.visM;
+    const visText = Number.isFinite(row.visM)
+      ? (row.visM >= 1000 ? `${fmt(row.visM / 1000, 1)} км` : `${fmt(row.visM, 0)} м`)
+      : 'н/д';
+
+    const status = classifyFlightVisibility(row.visM, row.wmo, row.precip);
+    let trendHtml = '<span class="vis-trend flat">→ стабільно</span>';
+    if(idx > 0 && Number.isFinite(row.visM) && Number.isFinite(prev)){
+      const diff = row.visM - prev;
+      if(diff <= -400 || (row.visM < 5000 && diff <= -150)){
+        trendHtml = '<span class="vis-trend down">↘ погіршується</span>';
+      } else if(diff >= 400 || (prev < 5000 && diff >= 150)){
+        trendHtml = '<span class="vis-trend up">↗ покращується</span>';
+      }
+    }
+
+    const condParts = [];
+    if(isFogWmo(row.wmo)) condParts.push('🌫 туман');
+    else if(Number.isFinite(row.visM) && row.visM < 3000) condParts.push('димка');
+    if(Number.isFinite(row.precip) && row.precip > 0.05){
+      condParts.push(`${decodePrecipType(row.wmo, row.precip)} (${fmt(row.precip, 1)} мм)`);
+    } else if(!condParts.length){
+      condParts.push('без опадів');
+    }
+
+    const dt = row.time ? new Date(row.time) : null;
+    const timeLabel = dt && !isNaN(dt.getTime())
+      ? dt.toLocaleTimeString('uk-UA', { hour: '2-digit', minute: '2-digit' })
+      : String(row.time || '').slice(11, 16);
+
+    return `
+      <tr>
+        <td><b>${escapeAttr(timeLabel)}</b></td>
+        <td><b>${escapeAttr(visText)}</b></td>
+        <td><span class="vis-pill ${status.cls}">${escapeAttr(status.label)}</span></td>
+        <td>${trendHtml}</td>
+        <td style="color:var(--muted)">${escapeAttr(condParts.join(' · '))}</td>
+      </tr>
+    `;
+  }).join('');
+}
+
+// WEATHER INTELLIGENCE PRO (глобальна функція для автовиклику)
+const wiSet = (id, value) => { const el = $(id); if(el) el.textContent = value; };
+const wiNum = (v, d=1) => Number.isFinite(Number(v)) ? fmt(Number(v), d) : 'н/д';
+
+window.refreshWeatherIntelligence = async function(){
+  const btn = $('wiRefreshBtn'); if(btn) btn.disabled = true;
+  wiSet('wiStatus', 'Отримання актуального прогнозу…');
+  try {
+    const c = getCurrentObserverCoord();
+    const params = new URLSearchParams({
+      latitude: Number(c.lat).toFixed(4), longitude: Number(c.lon).toFixed(4),
+      current: 'temperature_2m,relative_humidity_2m,dew_point_2m,precipitation,weather_code,cloud_cover,pressure_msl,visibility,wind_speed_10m,wind_direction_10m,wind_gusts_10m',
+      hourly: 'visibility,weather_code,precipitation',
+      forecast_days: '2',
+      wind_speed_unit: 'ms', timezone: 'auto'
+    });
+    const response = await fetchWithTimeout('https://api.open-meteo.com/v1/forecast?' + params.toString(), 9000);
+    if(!response.ok) throw new Error('HTTP ' + response.status);
+    const data = await response.json(), cur = data.current || {}, hr = data.hourly || {};
+    const temp = Number(cur.temperature_2m), rh = Number(cur.relative_humidity_2m);
+    const cloud = Number(cur.cloud_cover), wind = Number(cur.wind_speed_10m), gust = Number(cur.wind_gusts_10m);
+    const pressureHpa = Number(cur.pressure_msl);
+
+    wiSet('wiTemp', Number.isFinite(temp) ? wiNum(temp) + ' °C' : 'н/д');
+    wiSet('wiHumidity', Number.isFinite(rh) ? wiNum(rh, 0) + ' %' : 'н/д');
+    wiSet('wiCloud', Number.isFinite(cloud) ? wiNum(cloud, 0) + ' %' : 'н/д');
+    wiSet('wiWind', Number.isFinite(wind) ? wiNum(wind) + ' м/с · ' + wiNum(cur.wind_direction_10m, 0) + '°' : 'н/д');
+    wiSet('wiGust', Number.isFinite(gust) ? wiNum(gust) + ' м/с' : 'н/д');
+    wiSet('wiPressure', Number.isFinite(pressureHpa) ? wiNum(pressureHpa * 0.750061683, 1) + ' мм рт. ст.' : 'н/д');
+
+    // Парсимо погодинну видимість на 24+ годин вперед
+    const times = Array.isArray(hr.time) ? hr.time : [];
+    const visArr = Array.isArray(hr.visibility) ? hr.visibility : [];
+    const wmoArr = Array.isArray(hr.weather_code) ? hr.weather_code : [];
+    const precArr = Array.isArray(hr.precipitation) ? hr.precipitation : [];
+    const startIdx = pickNearestHourIndex(times, cur.time);
+
+    wiHourlyVisibilityRows = [];
+    for(let i = startIdx; i < times.length && wiHourlyVisibilityRows.length < 24; i++){
+      wiHourlyVisibilityRows.push({
+        time: times[i],
+        visM: Number.isFinite(Number(visArr[i])) ? Number(visArr[i]) : NaN,
+        wmo: Number.isFinite(Number(wmoArr[i])) ? Number(wmoArr[i]) : 0,
+        precip: Number.isFinite(Number(precArr[i])) ? Number(precArr[i]) : 0
+      });
+    }
+    renderHourlyVisibilityTable();
+
+    const updated = cur.time ? new Date(cur.time) : new Date();
+    wiSet('wiTimestamp', `Час модельних даних: ${updated.toLocaleString('uk-UA')} · ${Number(c.lat).toFixed(4)}, ${Number(c.lon).toFixed(4)} · Open-Meteo`);
+    wiSet('wiFreshness', 'Оновлено ' + new Date().toLocaleTimeString('uk-UA', {hour:'2-digit', minute:'2-digit'}));
+    wiSet('wiStatus', 'Прогноз завантажено.');
+
+    latestWeatherIntel = {
+      tempC: Number.isFinite(temp) ? temp : null,
+      rh: Number.isFinite(rh) ? rh : null,
+      wind: Number.isFinite(wind) ? wind : null,
+      gust: Number.isFinite(gust) ? gust : null
+    };
+    refreshChecks();
+  } catch (err) {
+    wiSet('wiStatus', 'Не вдалося отримати прогноз: ' + (err?.message || 'помилка мережі') + '.');
+  } finally {
+    if(btn) btn.disabled = false;
+  }
+};
+
+window.addEventListener('load', () => {
+  initMap();
+  initChecks();
+  renderSearchHistory();
+  renderCoordHistory();
+
+  $('wiRefreshBtn')?.addEventListener('click', window.refreshWeatherIntelligence);
+
+  // Перемикач горизонту видимості: 3 / 6 / 12 / 24 год
+  document.querySelectorAll('[data-vis-hours]').forEach(btn => {
+    btn.addEventListener('click', () => {
+      wiSelectedVisHours = parseInt(btn.dataset.visHours, 10) || 6;
+      document.querySelectorAll('[data-vis-hours]').forEach(b => b.classList.toggle('active', b === btn));
+      renderHourlyVisibilityTable();
+    });
+  });
+
+  window.selectWeatherModel = async (modelKey) => {
+    selectedWeatherModel = modelKey || 'ecmwf_ifs025';
+    document.querySelectorAll('[data-wxmodel]').forEach(b => b.classList.toggle('active', b.dataset.wxmodel === selectedWeatherModel));
+    const lbl = WX_MODEL_LABELS[selectedWeatherModel] || selectedWeatherModel;
+    const hint = $('wxModelHint'); if(hint) hint.innerHTML = `Активний: <b>${escapeAttr(lbl)}</b> — у попапах і панелях також видно всі моделі окремо.`;
+    const badge = $('wxModelBadge'); if(badge) badge.textContent = lbl;
+    setStatus(`Обрано джерело погоди: ${lbl}.`);
+    refreshChecks();
+  };
+  document.querySelectorAll('[data-wxmodel]').forEach(b => b.addEventListener('click', () => window.selectWeatherModel(b.dataset.wxmodel)));
+
+  const verBtn = $('verBtn'), verBackdrop = $('verModalBackdrop'), verClose = $('verCloseBtn');
+  verBtn?.addEventListener('click', () => verBackdrop && verBackdrop.classList.remove('hidden'));
+  verClose?.addEventListener('click', () => verBackdrop && verBackdrop.classList.add('hidden'));
+  verBackdrop?.addEventListener('click', e => { if(e.target === verBackdrop) verBackdrop.classList.add('hidden'); });
+  document.addEventListener('keydown', e => { if(e.key === 'Escape' && verBackdrop && !verBackdrop.classList.contains('hidden')) verBackdrop.classList.add('hidden'); });
+
+  try {
+    const raw = localStorage.getItem(STORAGE_KEY);
+    if(raw){
+      const saved = JSON.parse(raw);
+      if(saved.pois) pois = saved.pois;
+      if(saved.targetPoint){ targetPoint = saved.targetPoint; $('clearTargetBtn').classList.remove('hidden'); }
+      if(saved.activeProfileData) activeProfileData = saved.activeProfileData;
+      if(saved.lastFlightTrackInfo) lastFlightTrackInfo = saved.lastFlightTrackInfo;
+      if(saved.scanState && saved.outputs){
+        scanState = saved.scanState; currentAzimuth = typeof saved.currentAzimuth === 'number' ? saved.currentAzimuth : 0;
+        $('azSlider').value = currentAzimuth;
+        Object.keys(saved.outputs).forEach(k => { if($(k)) $(k).textContent = saved.outputs[k]; });
+        let minE=Infinity, maxE=-Infinity;
+        scanState.matrix.forEach(row => row.forEach(v => { if(v<minE)minE=v; if(v>maxE)maxE=v; }));
+        drawHeatmap(scanState.matrix, scanState.rayMatrix, scanState.n, minE, maxE);
+        if(scanState.sectors) drawPolar360(scanState.sectors, currentAzimuth);
+        if(activeProfileData && activeProfileData.mode === 'p2p'){
+          $('profModeBadge').textContent = 'Точка А → Ціль Б'; $('azControlsRow').classList.add('hidden');
+          renderProfileCanvas(activeProfileData, -1); drawTargetLinkOnMap();
+        } else drawRadialProfileAzimuth(scanState, currentAzimuth);
+        const mid = scanState.midRow, cElev = (scanState.matrix[mid] && Number.isFinite(scanState.matrix[mid][mid])) ? scanState.matrix[mid][mid] : null;
+        updateMapMarker(scanState.center.lat, scanState.center.lon, scanState.lengthM || scanState.widthM, scanState.widthM, !!scanState.isCircle, cElev);
+        $('empty').classList.add('hidden'); $('output').classList.remove('hidden');
+        setStatus(`Відновлено збережений скан (${new Date(saved.savedAt).toLocaleString('uk-UA')}).`);
+        refreshChecks();
+      }
+    }
+  } catch {}
+});
+</script>
+<script>
+if ('serviceWorker' in navigator) {
+  window.addEventListener('load', () => {
+    navigator.serviceWorker.register('sw.js').catch(err => console.warn('SW:', err));
+  });
+}
+</script>
+</body>
+</html>
