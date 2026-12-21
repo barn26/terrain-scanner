@@ -267,7 +267,7 @@ footer{text-align:center;color:var(--muted);font-size:11px;padding:18px 4px;line
 <header>
   <div style="display:flex;align-items:baseline;justify-content:space-between;gap:8px;flex-wrap:wrap">
     <h1>◉ TERRAIN SCANNER PRO</h1>
-    <button type="button" id="verBtn" class="ver-chip" title="Натисніть, щоб переглянути історію версій">v2.42 · 21.12.2026</button>
+    <button type="button" id="verBtn" class="ver-chip" title="Натисніть, щоб переглянути історію версій">v2.43 · 21.12.2026</button>
   </div>
   <div class="sub">Viewshed + 60% Френель · 360° · Пошук НП · Гібрид (вулиці + супутник) · Вітер, опади, туман, видимість для польоту</div>
 </header>
@@ -1639,10 +1639,15 @@ function abBodyHtml(){
 
 function abInfoHtml(){
   if(!targetPoint) return abBodyHtml();
-  const obs = getSafeObserverCoord();
+  // відлік від маркера А, а не від центру останнього сканування
+  const m = marker?.getLatLng();
+  const obs = m ? { lat: m.lat, lon: m.lng } : getSafeObserverCoord();
   const bd = bearingAndDist(obs.lat, obs.lon, targetPoint.lat, targetPoint.lon);
   const dist = bd.distance >= 1000 ? `${fmt(bd.distance / 1000, 2)} км` : `${fmt(bd.distance, 0)} м`;
-  return `🎯 До Б: <b>${dist}</b> · азимут ${fmt(bd.azimuth, 0)}°<br>${abBodyHtml()}`;
+  const start = activeProfileData?.mode === 'p2p' ? activeProfileData.samples?.[0] : null;
+  const stale = start && bearingAndDist(obs.lat, obs.lon, start.lat, start.lon).distance > 30;
+  const rest = stale ? '⚠️ Точку А змінено: вкажіть Б ще раз, щоб оновити LOS, ретранслятор і вітер' : abBodyHtml();
+  return `🎯 До Б: <b>${dist}</b> · азимут ${fmt(bd.azimuth, 0)}°<br>${rest}`;
 }
 
 function updateFlightLabelOnMap(){
