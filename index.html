@@ -267,7 +267,7 @@ footer{text-align:center;color:var(--muted);font-size:11px;padding:18px 4px;line
 <header>
   <div style="display:flex;align-items:baseline;justify-content:space-between;gap:8px;flex-wrap:wrap">
     <h1>◉ TERRAIN SCANNER PRO</h1>
-    <button type="button" id="verBtn" class="ver-chip" title="Натисніть, щоб переглянути історію версій">v2.45 · 22.12.2026</button>
+    <button type="button" id="verBtn" class="ver-chip" title="Натисніть, щоб переглянути історію версій">v2.46 · 22.12.2026</button>
   </div>
   <div class="sub">Viewshed + 60% Френель · 360° · Пошук НП · Гібрид (вулиці + супутник) · Вітер, опади, туман, видимість для польоту</div>
 </header>
@@ -2032,7 +2032,7 @@ function routeBodyHtml(){
     if(!w.got) out.push('🌦 Погода по маршруту: немає даних');
     else if(w.nogo.length) out.push(red(`🌦 ⛔ По маршруту: ${w.nogo.join('; ')}`) + (w.caution.length ? `; ⚠️ ${w.caution.join('; ')}` : ''));
     else if(w.caution.length) out.push(`🌦 ⚠️ По маршруту: ${w.caution.join('; ')}`);
-    else out.push(`🌦 ✅ По маршруту без обмежень (${w.got}/${w.total} т.)`);
+    else out.push(w.got < w.total ? `🌦 ✅ Погода у ${w.got} з ${w.total} точок маршруту — без обмежень (в інших немає прогнозу)` : `🌦 ✅ Погода в усіх ${w.total} точках маршруту — без обмежень`);
   } else out.push('🌦 Погода по маршруту: розрахунок...');
   return out.join('<br>');
 }
