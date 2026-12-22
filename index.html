@@ -267,7 +267,7 @@ footer{text-align:center;color:var(--muted);font-size:11px;padding:18px 4px;line
 <header>
   <div style="display:flex;align-items:baseline;justify-content:space-between;gap:8px;flex-wrap:wrap">
     <h1>◉ TERRAIN SCANNER PRO</h1>
-    <button type="button" id="verBtn" class="ver-chip" title="Натисніть, щоб переглянути історію версій">v2.43 · 21.12.2026</button>
+    <button type="button" id="verBtn" class="ver-chip" title="Натисніть, щоб переглянути історію версій">v2.44 · 22.12.2026</button>
   </div>
   <div class="sub">Viewshed + 60% Френель · 360° · Пошук НП · Гібрид (вулиці + супутник) · Вітер, опади, туман, видимість для польоту</div>
 </header>
@@ -476,11 +476,13 @@ footer{text-align:center;color:var(--muted);font-size:11px;padding:18px 4px;line
         <button type="button" class="small-btn" data-vis-hours="24">24 год</button>
       </div>
     </div>
+    <div id="wiLightBox" class="note" style="margin:8px 0;line-height:1.6;font-size:12.5px">Світло: натисніть «ОНОВИТИ ПОГОДУ».</div>
     <div class="vis-table-wrap">
       <table class="vis-table" aria-label="Погодинний прогноз видимості для польоту">
         <thead>
           <tr>
             <th>Час</th>
+            <th>Світло</th>
             <th>Видимість</th>
             <th>Статус для польоту</th>
             <th>Тенденція</th>
@@ -488,7 +490,7 @@ footer{text-align:center;color:var(--muted);font-size:11px;padding:18px 4px;line
           </tr>
         </thead>
         <tbody id="wiVisTableBody">
-          <tr><td colspan="5" style="color:var(--muted);text-align:center;padding:12px">Натисніть «ОНОВИТИ ПОГОДУ» або оберіть точку А на карті.</td></tr>
+          <tr><td colspan="6" style="color:var(--muted);text-align:center;padding:12px">Натисніть «ОНОВИТИ ПОГОДУ» або оберіть точку А на карті.</td></tr>
         </tbody>
       </table>
     </div>
@@ -646,6 +648,7 @@ let latestWeatherIntel = { tempC: null, dewC: null, rh: null, wind: null, gust: 
 
 // Стан погодинної видимості
 let wiHourlyVisibilityRows = [];
+let wiSun = null; // {lat, lon, off}: точка А та зсув часового поясу в секундах
 let wiSelectedVisHours = 6;
 
 const WX_MODEL_LABELS = {
@@ -2825,11 +2828,97 @@ function classifyFlightVisibility(visM, wmo, precipMm){
   return { cls: 'good', label: 'Добра видимість' };
 }
 
+// ===== СВІТЛО ВІДНОСНО ТОЧКИ А (положення сонця, без інтернету) =====
+// Пороги за висотою сонця: ≥ -3° денний дрон; від -3° до -6° сутінки; нижче -6° потрібен нічний
+const LIGHT_DAY_ALT = -3, LIGHT_NIGHT_ALT = -6;
+
+function sunAltDeg(ms, lat, lon){
+  const rad = Math.PI / 180;
+  const d = ms / 86400000 + 2440587.5 - 2451545.0;
+  const g = ((357.529 + 0.98560028 * d) % 360) * rad;
+  const q = (280.459 + 0.98564736 * d) % 360;
+  const L = (q + 1.915 * Math.sin(g) + 0.020 * Math.sin(2 * g)) * rad;
+  const e = (23.439 - 0.00000036 * d) * rad;
+  const ra = Math.atan2(Math.cos(e) * Math.sin(L), Math.cos(L));
+  const dec = Math.asin(Math.sin(e) * Math.sin(L));
+  const gmst = ((18.697374558 + 24.06570982441908 * d) % 24 + 24) % 24;
+  const H = (gmst * 15 + lon) * rad - ra;
+  const la = lat * rad;
+  return Math.asin(Math.sin(la) * Math.sin(dec) + Math.cos(la) * Math.cos(dec) * Math.cos(H)) / rad;
+}
+
+function lightState(alt){ return alt >= LIGHT_DAY_ALT ? 'day' : (alt >= LIGHT_NIGHT_ALT ? 'twi' : 'night'); }
+
+// Переходи між станами світла та схід/захід сонця у проміжку [fromMs, fromMs + hours]
+function sunEvents(fromMs, hours, lat, lon){
+  const out = { changes: [], rise: null, set: null };
+  const step = 120000, end = fromMs + hours * 3600000;
+  let prevAlt = sunAltDeg(fromMs, lat, lon), prevSt = lightState(prevAlt);
+  for(let t = fromMs + step; t <= end; t += step){
+    const alt = sunAltDeg(t, lat, lon), st = lightState(alt);
+    if(st !== prevSt) out.changes.push({ ts: t, from: prevSt, to: st });
+    if(t > Date.now()){
+      if(prevAlt < -0.833 && alt >= -0.833 && !out.rise) out.rise = t;
+      if(prevAlt >= -0.833 && alt < -0.833 && !out.set) out.set = t;
+    }
+    prevAlt = alt; prevSt = st;
+  }
+  return out;
+}
+
+function fmtClock(ts, offSec){ return new Date(ts + offSec * 1000).toISOString().slice(11, 16); }
+function fmtDur(ms){
+  const m = Math.max(1, Math.round(ms / 60000)), h = Math.floor(m / 60), mm = m % 60;
+  return h ? `${h} год${mm ? ' ' + mm + ' хв' : ''}` : `${mm} хв`;
+}
+
+const LIGHT_NOW = {
+  day:   '☀️ Зараз світло: <b>денний дрон</b>',
+  twi:   '🌆 Зараз сутінки: <b>для денного темнувато</b>',
+  night: '🌙 Зараз темно: <b>беріть нічного дрона</b>'
+};
+const LIGHT_EVENT = {
+  'day>twi':   t => ['🌆', `Сіріє о ${t}`, 'для денного темнувато'],
+  'twi>night': t => ['🌙', `Темно з ${t}`, 'беріть нічного дрона'],
+  'night>twi': t => ['🌅', `Світає о ${t}`, 'для денного ще темнувато'],
+  'twi>day':   t => ['☀️', `Світло з ${t}`, 'можна брати денного']
+};
+
+function renderLightBox(){
+  const box = $('wiLightBox');
+  if(!box || !wiSun) return;
+  const now = Date.now(), { lat, lon, off } = wiSun;
+  const alt = sunAltDeg(now, lat, lon);
+  const ev = sunEvents(now, 36, lat, lon);
+  const lines = [`<div>${LIGHT_NOW[lightState(alt)]}</div>`];
+  ev.changes.slice(0, 2).forEach(c => {
+    const [ico, head, tip] = LIGHT_EVENT[`${c.from}>${c.to}`](fmtClock(c.ts, off));
+    lines.push(`<div>${ico} ${head} (через ${fmtDur(c.ts - now)}) — ${tip}</div>`);
+  });
+  if(!ev.changes.length) lines.push('<div style="color:var(--muted)">Найближчою добою освітлення не змінюється.</div>');
+  const sr = ev.rise ? `схід ${fmtClock(ev.rise, off)}` : '', ss = ev.set ? `захід ${fmtClock(ev.set, off)}` : '';
+  if(sr || ss) lines.push(`<div style="color:var(--muted)">Для порівняння: ${[sr, ss].filter(Boolean).join(' · ')}</div>`);
+  lines.push('<div style="color:var(--muted);font-size:11px">Час місцевий для точки А. Хмарність, туман і дощ темнять раніше.</div>');
+  box.innerHTML = lines.join('');
+}
+
+function lightCellHtml(ts){
+  if(!wiSun || !Number.isFinite(ts)) return '—';
+  const { lat, lon, off } = wiSun;
+  const ev = sunEvents(ts, 1, lat, lon).changes[0];
+  if(ev){
+    const [ico, head] = LIGHT_EVENT[`${ev.from}>${ev.to}`](fmtClock(ev.ts, off));
+    return `<b>${ico} ${head}</b>`;
+  }
+  const st = lightState(sunAltDeg(ts, lat, lon));
+  return st === 'day' ? '☀️ день' : st === 'twi' ? '🌆 сутінки' : '🌙 ніч';
+}
+
 function renderHourlyVisibilityTable(){
   const tbody = $('wiVisTableBody');
   if(!tbody) return;
   if(!Array.isArray(wiHourlyVisibilityRows) || !wiHourlyVisibilityRows.length){
-    tbody.innerHTML = '<tr><td colspan="5" style="color:var(--muted);text-align:center;padding:12px">Немає погодинних даних. Натисніть «ОНОВИТИ ПОГОДУ».</td></tr>';
+    tbody.innerHTML = '<tr><td colspan="6" style="color:var(--muted);text-align:center;padding:12px">Немає погодинних даних. Натисніть «ОНОВИТИ ПОГОДУ».</td></tr>';
     return;
   }
 
@@ -2860,14 +2949,12 @@ function renderHourlyVisibilityTable(){
       condParts.push('без опадів');
     }
 
-    const dt = row.time ? new Date(row.time) : null;
-    const timeLabel = dt && !isNaN(dt.getTime())
-      ? dt.toLocaleTimeString('uk-UA', { hour: '2-digit', minute: '2-digit' })
-      : String(row.time || '').slice(11, 16);
+    const timeLabel = String(row.time || '').slice(11, 16);
 
     return `
       <tr>
         <td><b>${escapeAttr(timeLabel)}</b></td>
+        <td style="white-space:nowrap">${lightCellHtml(row.ts)}</td>
         <td><b>${escapeAttr(visText)}</b></td>
         <td><span class="vis-pill ${status.cls}">${escapeAttr(status.label)}</span></td>
         <td>${trendHtml}</td>
@@ -2918,11 +3005,14 @@ window.refreshWeatherIntelligence = async function(){
     for(let i = startIdx; i < times.length && wiHourlyVisibilityRows.length < 24; i++){
       wiHourlyVisibilityRows.push({
         time: times[i],
+        ts: Date.parse(times[i] + 'Z') - (Number(data.utc_offset_seconds) || 0) * 1000,
         visM: Number.isFinite(Number(visArr[i])) ? Number(visArr[i]) : NaN,
         wmo: Number.isFinite(Number(wmoArr[i])) ? Number(wmoArr[i]) : 0,
         precip: Number.isFinite(Number(precArr[i])) ? Number(precArr[i]) : 0
       });
     }
+    wiSun = { lat: Number(c.lat), lon: Number(c.lon), off: Number(data.utc_offset_seconds) || 0 };
+    renderLightBox();
     renderHourlyVisibilityTable();
 
     const updated = cur.time ? new Date(cur.time) : new Date();
