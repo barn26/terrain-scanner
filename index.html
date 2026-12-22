@@ -267,7 +267,7 @@ footer{text-align:center;color:var(--muted);font-size:11px;padding:18px 4px;line
 <header>
   <div style="display:flex;align-items:baseline;justify-content:space-between;gap:8px;flex-wrap:wrap">
     <h1>◉ TERRAIN SCANNER PRO</h1>
-    <button type="button" id="verBtn" class="ver-chip" title="Натисніть, щоб переглянути історію версій">v2.44 · 22.12.2026</button>
+    <button type="button" id="verBtn" class="ver-chip" title="Натисніть, щоб переглянути історію версій">v2.45 · 22.12.2026</button>
   </div>
   <div class="sub">Viewshed + 60% Френель · 360° · Пошук НП · Гібрид (вулиці + супутник) · Вітер, опади, туман, видимість для польоту</div>
 </header>
@@ -312,6 +312,8 @@ footer{text-align:center;color:var(--muted);font-size:11px;padding:18px 4px;line
   <div class="az-btns" style="margin-bottom:8px">
     <button type="button" class="small-btn active" id="clickModeObsBtn">👁️ Клік = Спостерігач (А)</button>
     <button type="button" class="small-btn" id="clickModeTargetBtn">🎯 Клік = Ціль / Точка Б (профіль А→Б)</button>
+    <button type="button" class="small-btn" id="clickModeRouteBtn">🛣 Клік = Точка маршруту</button>
+    <button type="button" class="small-btn hidden" id="clearRouteBtn">↩ Прибрати вигини</button>
     <button type="button" class="small-btn hidden" id="clearTargetBtn">✕ Скинути ціль Б</button>
     <button type="button" class="small-btn active" id="toggleRangeRingsBtn">⭕ Кільця: 500м / 1 / 2 / 5 км</button>
   </div>
@@ -882,15 +884,22 @@ function ptKey(lat, lon){
 }
 
 async function fetchElevationsRaw(points){
-  const lats = points.map(p => Number(p.lat).toFixed(6)).join(',');
-  const lons = points.map(p => Number(p.lon).toFixed(6)).join(',');
-  const res = await fetch(`https://api.open-meteo.com/v1/elevation?latitude=${lats}&longitude=${lons}`);
-  if(!res.ok) throw new Error('API не відповідає (' + res.status + ')');
-  const data = await res.json();
-  if(!Array.isArray(data.elevation) || data.elevation.length !== points.length){
-    throw new Error('Некоректна відповідь від DEM API');
+  const out = [];
+  for(let i = 0; i < points.length; i += 100){
+    const chunk = points.slice(i, i + 100);
+    const lats = chunk.map(p => Number(p.lat).toFixed(6)).join(',');
+    const lons = chunk.map(p => Number(p.lon).toFixed(6)).join(',');
+    const url = `https://api.open-meteo.com/v1/elevation?latitude=${lats}&longitude=${lons}`;
+    let res = await fetch(url);
+    if(res.status === 429){ await new Promise(r => setTimeout(r, 1500)); res = await fetch(url); }
+    if(!res.ok) throw new Error('API не відповідає (' + res.status + ')');
+    const data = await res.json();
+    if(!Array.isArray(data.elevation) || data.elevation.length !== chunk.length){
+      throw new Error('Некоректна відповідь від DEM API');
+    }
+    out.push(...data.elevation.map(Number));
   }
-  return data.elevation.map(v => Number(v));
+  return out;
 }
 
 async function fetchElevations(points){
@@ -1599,9 +1608,12 @@ function setMapClickMode(mode){
   mapClickMode = mode;
   $('clickModeObsBtn').classList.toggle('active', mode === 'obs');
   $('clickModeTargetBtn').classList.toggle('active', mode === 'target');
+  $('clickModeRouteBtn').classList.toggle('active', mode === 'route');
 }
 $('clickModeObsBtn').addEventListener('click', () => setMapClickMode('obs'));
 $('clickModeTargetBtn').addEventListener('click', () => setMapClickMode('target'));
+$('clickModeRouteBtn').addEventListener('click', () => setMapClickMode('route'));
+$('clearRouteBtn').addEventListener('click', () => { routePts = []; routeSeq++; drawRouteEditors(); buildRouteProfile(); });
 
 // Де починається перекриття та на скільки підняти одну з точок (запас 2 м)
 function losFix(samples){
@@ -1621,6 +1633,7 @@ function losHtml(samples, obsElev, endElev){
 }
 
 function abBodyHtml(){
+  if(targetPoint && activeProfileData?.route && activeProfileData.mode === 'p2p') return routeBodyHtml();
   const blocked = targetPoint && activeProfileData?.mode === 'p2p' && activeProfileData.blocked
     ? losHtml(activeProfileData.samples || [], activeProfileData.obsElev, activeProfileData.endElev) : '';
   if(!targetPoint) return '📡 Гор. та вітер А→Б: вкажіть точку Б';
@@ -1670,7 +1683,9 @@ $('toggleRangeRingsBtn')?.addEventListener('click', () => {
 });
 
 $('clearTargetBtn').addEventListener('click', () => {
-  targetPoint = null;
+  targetPoint = null; routePts = []; routeSeq++;
+  if(routeEditLayer) routeEditLayer.clearLayers();
+  $('clearRouteBtn').classList.add('hidden');
   if(targetMarker && map){ map.removeLayer(targetMarker); targetMarker = null; }
   if(linkGroupLayer){ linkGroupLayer.clearLayers(); }
   if(flightLabelMarker && map){ map.removeLayer(flightLabelMarker); flightLabelMarker = null; }
@@ -1720,6 +1735,9 @@ function initMap(){
     const lat = e.latlng.lat, lon = e.latlng.lng;
     if(mapClickMode === 'target'){
       await setTargetAndBuildProfile(lat, lon);
+    } else if(mapClickMode === 'route'){
+      if(!targetPoint) setStatus('Спочатку поставте ціль Б (кнопка «Клік = Ціль»), потім додавайте точки маршруту.', true);
+      else { routePts.push({ lat, lon }); drawRouteEditors(); await buildRouteProfile(); }
     } else {
       coordMode = 'latlon';
       $('tabLatLon').classList.add('active'); $('tabMgrs').classList.remove('active');
@@ -1820,6 +1838,253 @@ function updateMapMarker(lat, lon, lengthM = 0, widthM = 0, isCircle = false, kn
   if(targetPoint) drawTargetLinkOnMap();
 }
 
+// ===== МАРШРУТ ПОЛЬОТУ: А → проміжні точки → Б =====
+let routePts = [];          // проміжні точки {lat, lon}
+let routeEditLayer = null, routePreview = null, routeDragging = false, routeSeq = 0;
+
+function routeStart(){ try { return getCurrentObserverCoord(); } catch { return getSafeObserverCoord(); } }
+function routeVertices(){ return [routeStart(), ...routePts, { lat: targetPoint.lat, lon: targetPoint.lon }]; }
+
+function routeLegs(verts){
+  return verts.slice(0, -1).map((a, j) => {
+    const bd = bearingAndDist(a.lat, a.lon, verts[j + 1].lat, verts[j + 1].lon);
+    return { az: bd.azimuth, len: bd.distance };
+  });
+}
+
+// Точки вздовж маршруту (вершини входять точно) + промінь від А до кожної з них
+function densifyRoute(verts, legs, total){
+  const step = Math.max(200, total / 40), pts = [];
+  let acc = 0;
+  legs.forEach((leg, j) => {
+    const a = verts[j], b = verts[j + 1], parts = Math.max(1, Math.ceil(leg.len / step));
+    for(let k = (j === 0 ? 0 : 1); k <= parts; k++){
+      const f = k / parts;
+      pts.push({ lat: a.lat + (b.lat - a.lat) * f, lon: a.lon + (b.lon - a.lon) * f, dist: acc + leg.len * f, leg: j });
+    }
+    acc += leg.len;
+  });
+  return pts;
+}
+
+function planRouteRays(pts, A){
+  const all = pts.map(p => ({ lat: p.lat, lon: p.lon }));
+  pts.forEach(p => {
+    p.D = bearingAndDist(A.lat, A.lon, p.lat, p.lon).distance;
+    p.M = p.D < 150 ? 0 : Math.min(20, Math.max(4, Math.round(p.D / 300)));
+    p.rayStart = all.length;
+    for(let k = 1; k < p.M; k++){
+      const t = k / p.M;
+      all.push({ lat: A.lat + (p.lat - A.lat) * t, lon: A.lon + (p.lon - A.lon) * t });
+    }
+  });
+  return all;
+}
+
+// Зв'язок антена А → дрон у кожній точці маршруту (дрон на висоті tgtH над землею)
+function analyzeRouteLink(pts, elevs, o){
+  const obsElev = elevs[0] + o.obsH;
+  const samples = pts.map((p, i) => {
+    const z = elevs[i], hp = z + o.tgtH;
+    let losOk = true, fresOk = true, excess = 0, upDL = 0, upAL = 0, upDF = 0, upAF = 0, slack = -Infinity;
+    for(let k = 1; k < p.M; k++){
+      const zk = elevs[p.rayStart + k - 1], t = k / p.M, d1 = t * p.D, d2 = p.D - d1;
+      const los = obsElev + (hp - obsElev) * t - (d1 * d2) / (2 * R_EARTH);
+      const f1 = Math.sqrt(o.lambda * d1 * d2 / p.D);
+      const dl = zk - los, df = zk + o.mult * f1 - los;
+      slack = Math.max(slack, df / t);
+      if(dl > 0){ losOk = false; excess = Math.max(excess, dl); upDL = Math.max(upDL, dl / t); upAL = Math.max(upAL, dl / Math.max(0.05, 1 - t)); }
+      if(df > 0){ fresOk = false; upDF = Math.max(upDF, df / t); upAF = Math.max(upAF, df / Math.max(0.05, 1 - t)); }
+    }
+    return { t: p.dist, dist: p.dist, z, lat: p.lat, lon: p.lon, los: hp,
+      fresLow: Number.isFinite(slack) ? Math.max(z + 1, hp + slack) : hp,
+      losOk, fresOk, excess, linkDist: p.D, upDL, upAL, upDF, upAF, leg: p.leg };
+  });
+  const total = pts[pts.length - 1].dist;
+  samples.forEach(s => { s.t = total > 0 ? s.dist / total : 0; });
+  const max = k => Math.max(0, ...samples.map(s => s[k]));
+  const first = samples.find(s => !s.losOk) || null;
+  const upAF = max('upAF'), upDF = max('upDF');
+  const needRelay = upAF > 0.5, ceil5 = v => Math.ceil((v + 5) / 5) * 5;
+  return {
+    samples, obsElev, endElev: samples[samples.length - 1].z + o.tgtH,
+    blocked: !!first, fresnelBlocked: samples.some(s => !s.fresOk),
+    firstBlock: first ? { dist: first.dist, linkDist: first.linkDist, leg: first.leg } : null,
+    upDL: Math.ceil(max('upDL') + 2), upAL: Math.ceil(max('upAL') + 2),
+    needRelay, hoverAGL: needRelay ? ceil5(upAF) : 0, droneUp: needRelay ? ceil5(upDF) : 0,
+    maxLinkM: max('linkDist')
+  };
+}
+
+async function buildRouteProfile(){
+  if(!targetPoint) return null;
+  if(!routePts.length) return setTargetAndBuildProfile(targetPoint.lat, targetPoint.lon, true);
+  const seq = ++routeSeq;
+  stopAuto360();
+  try {
+    const verts = routeVertices(), A = verts[0], legs = routeLegs(verts);
+    const total = legs.reduce((s, l) => s + l.len, 0);
+    const pts = densifyRoute(verts, legs, total);
+    const all = planRouteRays(pts, A);
+    setStatus(`Побудова маршруту: ${routePts.length} т., ${fmt(total / 1000, 1)} км, ${all.length} точок рельєфу...`);
+    const elevs = await fetchElevationsRaw(all);
+    if(seq !== routeSeq) return null;
+    let last = elevs.find(Number.isFinite);
+    if(!Number.isFinite(last)) throw new Error('немає даних рельєфу');
+    for(let i = 0; i < elevs.length; i++){ if(Number.isFinite(elevs[i])) last = elevs[i]; else elevs[i] = last; }
+
+    const obsH = Math.max(0, parseFloat($('obsH').value) || 0), tgtH = getUavHeight();
+    const freqMHz = parseFloat($('freq').value) || 2400;
+    const fr = parseFloat($('fresnelReq').value) || 0.6;
+    const res = analyzeRouteLink(pts, elevs, { obsH, tgtH, lambda: 299792458 / (freqMHz * 1e6), mult: fr > 0 ? fr : 0.6 });
+    const B = verts[verts.length - 1], bd = bearingAndDist(A.lat, A.lon, B.lat, B.lon);
+    const horizonKm = calcRadioHorizonKm(obsH, tgtH);
+
+    targetPoint = { lat: B.lat, lon: B.lon, elev: res.samples[res.samples.length - 1].z };
+    activeProfileData = { mode: 'p2p', route: true, samples: res.samples, maxDist: total, azimuth: bd.azimuth,
+      blocked: res.blocked, fresnelBlocked: res.fresnelBlocked, obsElev: res.obsElev, endElev: res.endElev, maxFresnelR: 0 };
+    lastFlightTrackInfo = { needRelay: res.needRelay, hoverAGL: res.hoverAGL, droneUp: res.droneUp, tgtH, obsH, horizonKm,
+      azDeg: bd.azimuth, relWind: null, windLoaded: false,
+      route: { total, legs, maxLinkM: res.maxLinkM, firstBlock: res.firstBlock, upDL: res.upDL, upAL: res.upAL, wind: null, wx: null } };
+
+    $('clearTargetBtn').classList.remove('hidden');
+    $('profModeBadge').textContent = 'Маршрут А → … → Б';
+    $('azControlsRow').classList.add('hidden');
+    $('empty').classList.add('hidden'); $('output').classList.remove('hidden');
+    const rh = $('radioHorizonOut'); if(rh) rh.textContent = `${fmt(horizonKm, 1)} км`;
+    const rl = $('relayHoverOut'); if(rl) rl.textContent = res.needRelay ? `${fmt(obsH + res.hoverAGL, 0)} м над А (+${fmt(res.hoverAGL, 0)} м)` : 'Не потрібен';
+
+    drawTargetLinkOnMap();
+    renderProfileCanvas(activeProfileData, -1);
+    setStatus(`Маршрут: ${fmt(total / 1000, 1)} км, ${routePts.length} проміжних точок${res.blocked ? ' · ⛔ LOS перекрито' : ''}.`);
+    saveLocalState(); refreshChecks();
+
+    // Погода та вітер у вершинах маршруту (ділянка j закінчується у вершині j+1)
+    const wpts = [...routePts, { lat: B.lat, lon: B.lon, elev: targetPoint.elev }];
+    const wxs = await Promise.all(wpts.map(p => getWeatherAtHeight(p.lat, p.lon, tgtH, false, Number.isFinite(p.elev) ? p.elev : null)));
+    if(seq !== routeSeq || !lastFlightTrackInfo || !lastFlightTrackInfo.route) return activeProfileData;
+    lastFlightTrackInfo.route.wind = routeWindSummary(legs, wxs, total);
+    lastFlightTrackInfo.route.wx = routeWeatherSummary(wxs);
+    lastFlightTrackInfo.windLoaded = true;
+    updateFlightLabelOnMap(); saveLocalState();
+    return activeProfileData;
+  } catch (err) {
+    setStatus('Помилка маршруту: ' + err.message, true);
+    return null;
+  }
+}
+
+function routeWindSummary(legs, wxs, total){
+  const any = wxs.find(Boolean);
+  let sum = 0, worst = null, cross = 0;
+  legs.forEach((leg, j) => {
+    const wx = wxs[j] || any;
+    const r = wx ? calcWindRelativeToTrack(wx.speed, wx.dir, leg.az) : null;
+    if(!r) return;
+    sum += r.headwind * leg.len;
+    cross = Math.max(cross, Math.abs(r.crosswind));
+    if(!worst || r.headwind > worst.head) worst = { head: r.headwind, leg: j };
+  });
+  if(!worst) return null;
+  const avg = sum / Math.max(1, total);
+  let tip = 'Повернення штатне.';
+  if(avg <= -3.5) tip = `⚠️ Туди переважно попутний, <b>назад буде зустрічний</b> ~${fmt(-avg, 1)} м/с! Закладайте запас АКБ.`;
+  else if(avg >= 3.5) tip = '✅ Туди переважно зустрічний, <b>назад піджене попутний</b>.';
+  return { avg, worstHead: worst.head, worstLeg: worst.leg, cross, tip };
+}
+
+function routeWeatherSummary(wxs){
+  const nogo = new Map(), caution = new Map();
+  const name = j => j === wxs.length - 1 ? 'Б' : `т.${j + 1}`;
+  let got = 0;
+  wxs.forEach((wx, j) => {
+    if(!wx) return;
+    got++;
+    const a = assessFlight(wx);
+    a.nogo.forEach(r => nogo.set(r, [...(nogo.get(r) || []), name(j)]));
+    a.caution.forEach(r => caution.set(r, [...(caution.get(r) || []), name(j)]));
+  });
+  const fmtMap = m => [...m].map(([r, w]) => `${r} (${w.join(', ')})`);
+  return { got, total: wxs.length, nogo: fmtMap(nogo), caution: fmtMap(caution) };
+}
+
+function routeBodyHtml(){
+  const info = lastFlightTrackInfo, r = info && info.route;
+  if(!r) return '🛣 Маршрут: розрахунок...';
+  const km = v => `${fmt(v / 1000, 1)} км`, red = t => `<b style="color:#c92a2a">${t}</b>`;
+  const far = r.maxLinkM / 1000 > info.horizonKm;
+  const out = [`🛣 Маршрут: <b>${km(r.total)}</b> · ${r.legs.length} діл. · макс. від А ${km(r.maxLinkM)} ${far ? red(`(понад гор. ${fmt(info.horizonKm, 0)} км)`) : `(гор. ${fmt(info.horizonKm, 0)} км)`}`];
+  if(r.firstBlock){
+    out.push(red(`⛔ LOS до дрона перекрито з ~${km(r.firstBlock.dist)} маршруту (${km(r.firstBlock.linkDist)} від А)`));
+    const ways = [];
+    if(r.upDL <= 500) ways.push(`дрон +${fmt(r.upDL, 0)} м (до ${fmt(info.tgtH + r.upDL, 0)} м)`);
+    if(r.upAL <= 50) ways.push(`антену А +${fmt(r.upAL, 0)} м (до ${fmt(info.obsH + r.upAL, 0)} м)`);
+    out.push(ways.length ? `⬆ Мінімум для видимості: ${ways.join(' або ')}` : '⬆ Підйомом не вирішується — обійдіть перешкоду (зігніть маршрут)');
+  }
+  if(info.needRelay){
+    out.push(`📶 Стійкий сигнал: <b>дрон +${fmt(info.droneUp, 0)} м (до ${fmt(info.tgtH + info.droneUp, 0)} м)</b> або <b>ретр. над А ${fmt(info.obsH + info.hoverAGL, 0)} м (+${fmt(info.hoverAGL, 0)} до антени)</b>`);
+  } else if(!r.firstBlock) out.push('📡 Ретр.: не потрібен');
+  const hl = v => v >= 0.4 ? `зустрічний ${fmt(v, 1)}` : (v <= -0.4 ? `попутний ${fmt(-v, 1)}` : 'без повздовжнього');
+  if(r.wind) out.push(`🧭 Вітер: у середньому ${hl(r.wind.avg)} м/с; найгірше — діл. ${r.wind.worstLeg + 1}: ${hl(r.wind.worstHead)} м/с, боковий до ${fmt(r.wind.cross, 1)} м/с<br>↩ ${r.wind.tip}`);
+  else out.push(info.windLoaded ? '🧭 Вітер: немає даних' : '🧭 Вітер: розрахунок...');
+  const w = r.wx;
+  if(w){
+    if(!w.got) out.push('🌦 Погода по маршруту: немає даних');
+    else if(w.nogo.length) out.push(red(`🌦 ⛔ По маршруту: ${w.nogo.join('; ')}`) + (w.caution.length ? `; ⚠️ ${w.caution.join('; ')}` : ''));
+    else if(w.caution.length) out.push(`🌦 ⚠️ По маршруту: ${w.caution.join('; ')}`);
+    else out.push(`🌦 ✅ По маршруту без обмежень (${w.got}/${w.total} т.)`);
+  } else out.push('🌦 Погода по маршруту: розрахунок...');
+  return out.join('<br>');
+}
+
+// --- редагування маршруту на карті ---
+function routeIcon(txt, mid){
+  const dot = mid
+    ? 'width:12px;height:12px;background:rgba(255,255,255,.9);border:2px solid #0b1220;'
+    : 'width:20px;height:20px;background:#f3c969;border:2px solid #0b1220;color:#0b1220;font:700 11px system-ui;';
+  return L.divIcon({ className: '', iconSize: [30, 30], iconAnchor: [15, 15],
+    html: `<div style="width:30px;height:30px;display:flex;align-items:center;justify-content:center"><div style="${dot}border-radius:50%;display:flex;align-items:center;justify-content:center">${mid ? '' : txt}</div></div>` });
+}
+
+function showRoutePreview(pts){
+  const ll = pts.map(p => [p.lat, p.lon]);
+  if(!routePreview) routePreview = L.polyline(ll, { color: '#f3c969', weight: 3, dashArray: '2,6' }).addTo(routeEditLayer);
+  else routePreview.setLatLngs(ll);
+}
+
+function afterRouteEdit(){ drawRouteEditors(); buildRouteProfile(); }
+
+window.removeRoutePoint = function(i){
+  if(map) map.closePopup();
+  routePts.splice(i, 1);
+  afterRouteEdit();
+};
+
+function drawRouteEditors(){
+  if(!map || routeDragging) return;
+  if(!routeEditLayer) routeEditLayer = L.layerGroup().addTo(map);
+  routeEditLayer.clearLayers(); routePreview = null;
+  $('clearRouteBtn')?.classList.toggle('hidden', !routePts.length);
+  if(!targetPoint) return;
+  const verts = routeVertices();
+  const ll = e => ({ lat: e.latlng.lat, lon: e.latlng.lng });
+  const bind = (m, onDrag, onEnd) => {
+    m.on('dragstart', () => { routeDragging = true; });
+    m.on('drag', e => showRoutePreview(onDrag(ll(e))));
+    m.on('dragend', e => { routeDragging = false; onEnd(ll(e)); });
+  };
+  for(let j = 0; j < verts.length - 1; j++){
+    const a = verts[j], b = verts[j + 1];
+    const m = L.marker([(a.lat + b.lat) / 2, (a.lon + b.lon) / 2], { draggable: true, icon: routeIcon('', true), zIndexOffset: 300, title: 'Потягніть, щоб зігнути маршрут' }).addTo(routeEditLayer);
+    bind(m, p => [...verts.slice(0, j + 1), p, ...verts.slice(j + 1)], p => { routePts.splice(j, 0, p); afterRouteEdit(); });
+  }
+  routePts.forEach((pt, i) => {
+    const m = L.marker([pt.lat, pt.lon], { draggable: true, icon: routeIcon(String(i + 1), false), zIndexOffset: 500 }).addTo(routeEditLayer);
+    m.bindPopup(`<b>Точка маршруту ${i + 1}</b><br><button type="button" style="margin-top:6px;padding:6px 10px" onclick="removeRoutePoint(${i})">🗑 Видалити точку</button>`);
+    bind(m, p => verts.map((v, k) => k === i + 1 ? p : v), p => { routePts[i] = p; afterRouteEdit(); });
+  });
+}
+
 function drawTargetLinkOnMap(){
   if(!map || !targetPoint) return;
   if(!linkGroupLayer) linkGroupLayer = L.layerGroup().addTo(map);
@@ -1848,8 +2113,8 @@ function drawTargetLinkOnMap(){
         color: segColor, weight: segWeight, dashArray: '6, 6', opacity: 0.95
       }).addTo(linkGroupLayer);
 
-      if(!b.losOk){
-        const excessM = Math.max(0, b.z - b.los);
+      if(!b.losOk && (!activeProfileData.route || a.losOk)){
+        const excessM = Number.isFinite(b.excess) ? b.excess : Math.max(0, b.z - b.los);
         const bd = bearingAndDist(obs.lat, obs.lon, b.lat, b.lon);
         const mk = L.circleMarker([b.lat, b.lon], {
           radius: 6, color: '#ffffff', weight: 1.5, fillColor: '#ff6b6b', fillOpacity: 1
@@ -1863,10 +2128,11 @@ function drawTargetLinkOnMap(){
       }
     }
   } else {
-    L.polyline([[obs.lat, obs.lon], [targetPoint.lat, targetPoint.lon]], {
+    L.polyline([[obs.lat, obs.lon], ...routePts.map(p => [p.lat, p.lon]), [targetPoint.lat, targetPoint.lon]], {
       color: '#5be37d', weight: 3, dashArray: '6, 6'
     }).addTo(linkGroupLayer);
   }
+  drawRouteEditors();
   updateFlightLabelOnMap();
 }
 
@@ -2173,7 +2439,8 @@ function setObserverCoord(lat, lon){
 }
 
 // === ПРОФІЛЬ А -> Б ===
-async function setTargetAndBuildProfile(lat, lon){
+async function setTargetAndBuildProfile(lat, lon, keepRoute = false){
+  if(!keepRoute){ routePts = []; routeSeq++; }
   stopAuto360();
   try {
     const obs = getCurrentObserverCoord();
@@ -2620,7 +2887,7 @@ function handleProfilePointer(clientX){
   const idx = Math.round(Math.max(0, Math.min(1, (clickX - pad) / plotW)) * (activeProfileData.samples.length - 1));
   const s = activeProfileData.samples[idx];
   const stateTxt = !s.losOk ? 'ТІНЬ LOS' : (!s.fresOk ? 'ТІНЬ F1' : 'ЧИСТО');
-  const prefix = activeProfileData.mode === 'p2p' ? 'Лінія А→Б' : `Промінь ${azLabel(activeProfileData.azimuth)}`;
+  const prefix = activeProfileData.route ? 'Маршрут' : activeProfileData.mode === 'p2p' ? 'Лінія А→Б' : `Промінь ${azLabel(activeProfileData.azimuth)}`;
   inspectPointAt(s.lat, s.lon, s.z, `${prefix} · ${stateTxt}`, idx);
 }
 
@@ -2642,7 +2909,7 @@ $('heatmap').addEventListener('click', e => {
 function saveLocalState(){
   try {
     localStorage.setItem(STORAGE_KEY, JSON.stringify({
-      savedAt: new Date().toISOString(), scanState, pois, targetPoint, activeProfileData, currentAzimuth, lastFlightTrackInfo,
+      savedAt: new Date().toISOString(), scanState, pois, targetPoint, routePts, activeProfileData, currentAzimuth, lastFlightTrackInfo,
       outputs: {
         centerOut: $('centerOut').textContent, viewshedOut: $('viewshedOut').textContent, azimuthOut: $('azimuthOut').textContent,
         dhOut: $('dhOut').textContent, minMaxOut: $('minMaxOut').textContent, slopeOut: $('slopeOut').textContent,
@@ -2792,6 +3059,7 @@ $('clearBtn').addEventListener('click', () => {
   scanState = null; lastPicked = null; localStorage.removeItem(STORAGE_KEY);
   [marker, zoneLayer, targetMarker, pickMarker].forEach(l => l && map && map.removeLayer(l));
   if(linkGroupLayer) linkGroupLayer.clearLayers();
+  routePts = []; routeSeq++; if(routeEditLayer) routeEditLayer.clearLayers();
   if(rangeRingsLayer) rangeRingsLayer.clearLayers();
   if(flightLabelMarker && map){ map.removeLayer(flightLabelMarker); flightLabelMarker = null; }
   lastFlightTrackInfo = null;
@@ -3074,6 +3342,7 @@ window.addEventListener('load', () => {
       const saved = JSON.parse(raw);
       if(saved.pois) pois = saved.pois;
       if(saved.targetPoint){ targetPoint = saved.targetPoint; $('clearTargetBtn').classList.remove('hidden'); }
+      if(Array.isArray(saved.routePts)) routePts = saved.routePts;
       if(saved.activeProfileData) activeProfileData = saved.activeProfileData;
       if(saved.lastFlightTrackInfo) lastFlightTrackInfo = saved.lastFlightTrackInfo;
       if(saved.scanState && saved.outputs){
