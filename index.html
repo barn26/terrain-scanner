@@ -267,7 +267,7 @@ footer{text-align:center;color:var(--muted);font-size:11px;padding:18px 4px;line
 <header>
   <div style="display:flex;align-items:baseline;justify-content:space-between;gap:8px;flex-wrap:wrap">
     <h1>◉ TERRAIN SCANNER PRO</h1>
-    <button type="button" id="verBtn" class="ver-chip" title="Натисніть, щоб переглянути історію версій">v2.46 · 22.12.2026</button>
+    <button type="button" id="verBtn" class="ver-chip" title="Натисніть, щоб переглянути історію версій">v2.47 · 22.12.2026</button>
   </div>
   <div class="sub">Viewshed + 60% Френель · 360° · Пошук НП · Гібрид (вулиці + супутник) · Вітер, опади, туман, видимість для польоту</div>
 </header>
@@ -1839,6 +1839,7 @@ function updateMapMarker(lat, lon, lengthM = 0, widthM = 0, isCircle = false, kn
 }
 
 // ===== МАРШРУТ ПОЛЬОТУ: А → проміжні точки → Б =====
+const ROUTE_MIN_AGL = 10; // нижня межа висоти над землею для порад, м (перешкоди на кшталт дерев не враховані)
 let routePts = [];          // проміжні точки {lat, lon}
 let routeEditLayer = null, routePreview = null, routeDragging = false, routeSeq = 0;
 
@@ -1886,19 +1887,20 @@ function analyzeRouteLink(pts, elevs, o){
   const obsElev = elevs[0] + o.obsH;
   const samples = pts.map((p, i) => {
     const z = elevs[i], hp = z + o.tgtH;
-    let losOk = true, fresOk = true, excess = 0, upDL = 0, upAL = 0, upDF = 0, upAF = 0, slack = -Infinity;
+    let losOk = true, fresOk = true, excess = 0, upDL = 0, upAL = 0, upDF = 0, upAF = 0, slack = -Infinity, slackL = -Infinity;
     for(let k = 1; k < p.M; k++){
       const zk = elevs[p.rayStart + k - 1], t = k / p.M, d1 = t * p.D, d2 = p.D - d1;
       const los = obsElev + (hp - obsElev) * t - (d1 * d2) / (2 * R_EARTH);
       const f1 = Math.sqrt(o.lambda * d1 * d2 / p.D);
       const dl = zk - los, df = zk + o.mult * f1 - los;
-      slack = Math.max(slack, df / t);
+      slack = Math.max(slack, df / t); slackL = Math.max(slackL, dl / t);
       if(dl > 0){ losOk = false; excess = Math.max(excess, dl); upDL = Math.max(upDL, dl / t); upAL = Math.max(upAL, dl / Math.max(0.05, 1 - t)); }
       if(df > 0){ fresOk = false; upDF = Math.max(upDF, df / t); upAF = Math.max(upAF, df / Math.max(0.05, 1 - t)); }
     }
     return { t: p.dist, dist: p.dist, z, lat: p.lat, lon: p.lon, los: hp,
       fresLow: Number.isFinite(slack) ? Math.max(z + 1, hp + slack) : hp,
-      losOk, fresOk, excess, linkDist: p.D, upDL, upAL, upDF, upAF, leg: p.leg };
+      losOk, fresOk, excess, linkDist: p.D, upDL, upAL, upDF, upAF, leg: p.leg,
+      reqFresAGL: Number.isFinite(slack) ? o.tgtH + slack : null, reqLosAGL: Number.isFinite(slackL) ? o.tgtH + slackL : null };
   });
   const total = pts[pts.length - 1].dist;
   samples.forEach(s => { s.t = total > 0 ? s.dist / total : 0; });
@@ -1906,13 +1908,21 @@ function analyzeRouteLink(pts, elevs, o){
   const first = samples.find(s => !s.losOk) || null;
   const upAF = max('upAF'), upDF = max('upDF');
   const needRelay = upAF > 0.5, ceil5 = v => Math.ceil((v + 5) / 5) * 5;
+  // мінімальна висота над землею по ділянках (політ на сталій висоті над рельєфом у межах ділянки)
+  const up5 = v => Math.ceil(v / 5) * 5;
+  const legAlt = Array.from({ length: o.nLegs || 0 }, (_, j) => {
+    const ss = samples.filter(s => s.leg === j && s.reqFresAGL !== null);
+    const fres = ss.length ? Math.max(...ss.map(s => s.reqFresAGL)) : 0;
+    const los = ss.length ? Math.max(...ss.map(s => s.reqLosAGL)) : 0;
+    return { fres: Math.max(ROUTE_MIN_AGL, up5(fres)), los: Math.max(ROUTE_MIN_AGL, up5(los)) };
+  });
   return {
     samples, obsElev, endElev: samples[samples.length - 1].z + o.tgtH,
     blocked: !!first, fresnelBlocked: samples.some(s => !s.fresOk),
     firstBlock: first ? { dist: first.dist, linkDist: first.linkDist, leg: first.leg } : null,
     upDL: Math.ceil(max('upDL') + 2), upAL: Math.ceil(max('upAL') + 2),
     needRelay, hoverAGL: needRelay ? ceil5(upAF) : 0, droneUp: needRelay ? ceil5(upDF) : 0,
-    maxLinkM: max('linkDist')
+    maxLinkM: max('linkDist'), legAlt
   };
 }
 
@@ -1936,7 +1946,7 @@ async function buildRouteProfile(){
     const obsH = Math.max(0, parseFloat($('obsH').value) || 0), tgtH = getUavHeight();
     const freqMHz = parseFloat($('freq').value) || 2400;
     const fr = parseFloat($('fresnelReq').value) || 0.6;
-    const res = analyzeRouteLink(pts, elevs, { obsH, tgtH, lambda: 299792458 / (freqMHz * 1e6), mult: fr > 0 ? fr : 0.6 });
+    const res = analyzeRouteLink(pts, elevs, { obsH, tgtH, lambda: 299792458 / (freqMHz * 1e6), mult: fr > 0 ? fr : 0.6, nLegs: legs.length });
     const B = verts[verts.length - 1], bd = bearingAndDist(A.lat, A.lon, B.lat, B.lon);
     const horizonKm = calcRadioHorizonKm(obsH, tgtH);
 
@@ -1945,7 +1955,7 @@ async function buildRouteProfile(){
       blocked: res.blocked, fresnelBlocked: res.fresnelBlocked, obsElev: res.obsElev, endElev: res.endElev, maxFresnelR: 0 };
     lastFlightTrackInfo = { needRelay: res.needRelay, hoverAGL: res.hoverAGL, droneUp: res.droneUp, tgtH, obsH, horizonKm,
       azDeg: bd.azimuth, relWind: null, windLoaded: false,
-      route: { total, legs, maxLinkM: res.maxLinkM, firstBlock: res.firstBlock, upDL: res.upDL, upAL: res.upAL, wind: null, wx: null } };
+      route: { total, legs, maxLinkM: res.maxLinkM, firstBlock: res.firstBlock, upDL: res.upDL, upAL: res.upAL, legAlt: res.legAlt, wind: null, wx: null } };
 
     $('clearTargetBtn').classList.remove('hidden');
     $('profModeBadge').textContent = 'Маршрут А → … → Б';
@@ -2024,6 +2034,15 @@ function routeBodyHtml(){
   if(info.needRelay){
     out.push(`📶 Стійкий сигнал: <b>дрон +${fmt(info.droneUp, 0)} м (до ${fmt(info.tgtH + info.droneUp, 0)} м)</b> або <b>ретр. над А ${fmt(info.obsH + info.hoverAGL, 0)} м (+${fmt(info.hoverAGL, 0)} до антени)</b>`);
   } else if(!r.firstBlock) out.push('📡 Ретр.: не потрібен');
+  if(Array.isArray(r.legAlt) && r.legAlt.length){
+    const nm = j => j === 0 ? 'А' : (j === r.legAlt.length ? 'Б' : String(j));
+    const parts = r.legAlt.map((a, j) => {
+      const bad = a.fres > 500, low = info.tgtH < a.fres;
+      return `${nm(j)}→${nm(j + 1)}: ${bad ? '<b style="color:#c92a2a">⛔ обійти</b>' : `від <b>${fmt(a.fres, 0)} м</b>${low ? ' ⚠️' : ''}${a.los < a.fres ? ` (для видимості ${fmt(a.los, 0)})` : ''}`}`;
+    });
+    const all = Math.max(...r.legAlt.map(a => a.fres));
+    out.push(`🛫 Мін. висота над землею для стійкого сигналу (задано ${fmt(info.tgtH, 0)} м${all <= 500 ? `, на весь маршрут не нижче ${fmt(all, 0)} м` : ''}):<br>${parts.join(' · ')}${r.legAlt.some(a => info.tgtH < a.fres) ? '<br>⚠️ — задана висота замала для стійкого сигналу' : ''}`);
+  }
   const hl = v => v >= 0.4 ? `зустрічний ${fmt(v, 1)}` : (v <= -0.4 ? `попутний ${fmt(-v, 1)}` : 'без повздовжнього');
   if(r.wind) out.push(`🧭 Вітер: у середньому ${hl(r.wind.avg)} м/с; найгірше — діл. ${r.wind.worstLeg + 1}: ${hl(r.wind.worstHead)} м/с, боковий до ${fmt(r.wind.cross, 1)} м/с<br>↩ ${r.wind.tip}`);
   else out.push(info.windLoaded ? '🧭 Вітер: немає даних' : '🧭 Вітер: розрахунок...');
