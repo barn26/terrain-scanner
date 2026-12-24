@@ -269,7 +269,7 @@ footer{text-align:center;color:var(--muted);font-size:11px;padding:18px 4px;line
 <header>
   <div style="display:flex;align-items:baseline;justify-content:space-between;gap:8px;flex-wrap:wrap">
     <h1>◉ TERRAIN SCANNER PRO</h1>
-    <button type="button" id="verBtn" class="ver-chip" title="Натисніть, щоб переглянути історію версій">v2.49 · 24.12.2026</button>
+    <button type="button" id="verBtn" class="ver-chip" title="Натисніть, щоб переглянути історію версій">v2.50 · 24.12.2026</button>
   </div>
   <div class="sub">Viewshed + 60% Френель · 360° · Пошук НП · Гібрид (вулиці + супутник) · Вітер, опади, туман, видимість для польоту</div>
 </header>
@@ -1563,7 +1563,7 @@ async function searchSettlement(){
       const shortName = it.display_name.split(',').slice(0, 3).join(', ');
       const div = document.createElement('div');
       div.className = 'search-item';
-      div.innerHTML = `<span><b>${escapeAttr(shortName)}</b><br><span style="color:#9eb0c8;font-size:11px">${latLonToMgrs(lat, lon)}</span></span><span class="badge">${mapClickMode === 'target' ? 'Ціль Б' : 'Точка А'}</span>`;
+      div.innerHTML = `<span><b>${escapeAttr(shortName)}</b><br><span style="color:#9eb0c8;font-size:11px">${latLonToMgrs(lat, lon)}</span></span><span class="badge">${mapClickMode === 'target' ? 'Ціль Б' : (mapClickMode === 'route' ? 'Точка маршруту' : 'Точка А')}</span>`;
       div.onclick = async () => {
         box.classList.add('hidden');
         $('placeSearchInput').value = shortName;
@@ -1572,6 +1572,8 @@ async function searchSettlement(){
         if(map) map.setView([lat, lon], 14);
         if(mapClickMode === 'target'){
           await setTargetAndBuildProfile(lat, lon);
+        } else if(mapClickMode === 'route'){
+          await addRoutePointAt(lat, lon);
         } else {
           coordMode = 'latlon';
           $('tabLatLon').classList.add('active'); $('tabMgrs').classList.remove('active');
@@ -1614,8 +1616,15 @@ document.addEventListener('keydown', e => {
   if(e.key === 'Escape' && $('mapWrap').classList.contains('fullscreen')) toggleMapFullscreen(false);
 });
 
+const MODE_HINT = {
+  obs: 'Режим: клік по карті ставить Спостерігача (А).',
+  target: 'Режим: клік по карті ставить Ціль Б (поточний маршрут скинеться).',
+  route: 'Режим: клік по карті додає точку маршруту. Спершу має бути поставлена Ціль Б.'
+};
+
 function setMapClickMode(mode){
   mapClickMode = mode;
+  setStatus(MODE_HINT[mode] || '');
   $('clickModeObsBtn').classList.toggle('active', mode === 'obs');
   $('clickModeTargetBtn').classList.toggle('active', mode === 'target');
   $('clickModeRouteBtn').classList.toggle('active', mode === 'route');
@@ -1747,8 +1756,7 @@ function initMap(){
     if(mapClickMode === 'target'){
       await setTargetAndBuildProfile(lat, lon);
     } else if(mapClickMode === 'route'){
-      if(!targetPoint) setStatus('Спочатку поставте ціль Б (кнопка «Клік = Ціль»), потім додавайте точки маршруту.', true);
-      else { routePts.push({ lat, lon }); drawRouteEditors(); await buildRouteProfile(); }
+      await addRoutePointAt(lat, lon);
     } else {
       coordMode = 'latlon';
       $('tabLatLon').classList.add('active'); $('tabMgrs').classList.remove('active');
@@ -1846,7 +1854,12 @@ function updateMapMarker(lat, lon, lengthM = 0, widthM = 0, isCircle = false, kn
     map.setView([lat, lon], Math.max(map.getZoom(), 12));
   }
   drawRangeRings(lat, lon);
-  if(targetPoint) drawTargetLinkOnMap();
+  if(targetPoint){
+    drawTargetLinkOnMap();
+    // точку А пересунуто: профіль А→Б (з маршрутом) перебудовується автоматично
+    const st = activeProfileData && activeProfileData.mode === 'p2p' ? activeProfileData.samples?.[0] : null;
+    if(st && bearingAndDist(lat, lon, st.lat, st.lon).distance > 30) buildRouteProfile();
+  }
 }
 
 // ===== МАРШРУТ ПОЛЬОТУ: А → проміжні точки → Б =====
@@ -2080,6 +2093,13 @@ function showRoutePreview(pts){
   const ll = pts.map(p => [p.lat, p.lon]);
   if(!routePreview) routePreview = L.polyline(ll, { color: '#f3c969', weight: 3, dashArray: '2,6' }).addTo(routeEditLayer);
   else routePreview.setLatLngs(ll);
+}
+
+async function addRoutePointAt(lat, lon){
+  if(!targetPoint){ setStatus('Спершу поставте Ціль Б (кнопка «Клік = Ціль»), потім додавайте точки маршруту.', true); return; }
+  routePts.push({ lat, lon });
+  drawRouteEditors();
+  await buildRouteProfile();
 }
 
 function afterRouteEdit(){ drawRouteEditors(); buildRouteProfile(); }
@@ -2438,10 +2458,12 @@ function renderCoordHistory(){
     el.onclick = async () => {
       const item = combined[parseInt(el.dataset.idx, 10)];
       if(!item) return;
-      setObserverCoord(item.lat, item.lon);
       if(mapClickMode === 'target'){
         await setTargetAndBuildProfile(item.lat, item.lon);
+      } else if(mapClickMode === 'route'){
+        await addRoutePointAt(item.lat, item.lon);
       } else {
+        setObserverCoord(item.lat, item.lon);
         if(map) map.setView([item.lat, item.lon], Math.max(map.getZoom(), 12));
         const elev = await getPointElevation(item.lat, item.lon);
         updateMapMarker(item.lat, item.lon, 0, 0, false, elev);
