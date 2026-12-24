@@ -9,7 +9,7 @@
 <link rel="apple-touch-icon" href="apple-touch-icon.png">
 <meta name="mobile-web-app-capable" content="yes">
 <meta name="apple-mobile-web-app-title" content="Terrain Scan">
-<title>TERRAIN SCANNER PRO v2.35 — Terrain + Weather Intelligence + Visibility Forecast + Relay Horizon</title>
+<title>TERRAIN SCANNER PRO</title>
 <link rel="stylesheet" href="https://unpkg.com/leaflet@1.9.4/dist/leaflet.css" crossorigin="anonymous" />
 <script src="https://unpkg.com/leaflet@1.9.4/dist/leaflet.js" crossorigin="anonymous"></script>
 <style>
@@ -269,7 +269,7 @@ footer{text-align:center;color:var(--muted);font-size:11px;padding:18px 4px;line
 <header>
   <div style="display:flex;align-items:baseline;justify-content:space-between;gap:8px;flex-wrap:wrap">
     <h1>◉ TERRAIN SCANNER PRO</h1>
-    <button type="button" id="verBtn" class="ver-chip" title="Натисніть, щоб переглянути історію версій">v2.51 · 24.12.2026</button>
+    <button type="button" id="verBtn" class="ver-chip" title="Поточна версія v2.52 · 24.12.2026">Історія версій TERRAIN SCANNER PRO</button>
   </div>
   <div class="sub">Viewshed + 60% Френель · 360° · Пошук НП · Гібрид (вулиці + супутник) · Вітер, опади, туман, видимість для польоту</div>
 </header>
@@ -696,7 +696,29 @@ function getUavHeight(){
   return (Number.isFinite(v) && v >= 0) ? v : 50;
 }
 
+function showToast(msg, isErr = false){
+  try {
+    let t = document.getElementById('appToast');
+    if(!t){
+      t = document.createElement('div'); t.id = 'appToast';
+      t.style.cssText = 'position:fixed;left:10px;right:10px;bottom:calc(12px + env(safe-area-inset-bottom));z-index:9999;padding:10px 12px;border-radius:10px;font-size:13px;line-height:1.4;box-shadow:0 4px 18px rgba(0,0,0,.55);border:1px solid;display:none';
+      t.addEventListener('click', () => { t.style.display = 'none'; });
+      document.body.appendChild(t);
+    }
+    t.style.display = 'block';
+    t.style.background = isErr ? '#3a1620' : '#10263d';
+    t.style.color = isErr ? '#ffb3b3' : '#edf4ff';
+    t.style.borderColor = isErr ? '#ff6b6b' : '#45c6b0';
+    t.textContent = msg;
+    clearTimeout(t._h);
+    t._h = setTimeout(() => { t.style.display = 'none'; }, isErr ? 8000 : 2600);
+  } catch {}
+}
+window.addEventListener('error', ev => showToast('Помилка програми: ' + (ev.message || 'невідома'), true));
+window.addEventListener('unhandledrejection', ev => showToast('Помилка: ' + ((ev.reason && ev.reason.message) || ev.reason), true));
+
 function setStatus(msg, isErr = false){
+  if(isErr) showToast(msg, true);
   const el = $('status');
   el.textContent = msg;
   el.classList.remove('hidden');
@@ -1627,6 +1649,7 @@ const MODE_HINT = {
 function setMapClickMode(mode){
   mapClickMode = mode;
   setStatus(MODE_HINT[mode] || '');
+  showToast(MODE_HINT[mode] || '', false);
   $('clickModeObsBtn').classList.toggle('active', mode === 'obs');
   $('clickModeTargetBtn').classList.toggle('active', mode === 'target');
   $('clickModeRouteBtn').classList.toggle('active', mode === 'route');
@@ -1753,8 +1776,15 @@ function initMap(){
   setTimeout(() => { if(map) map.invalidateSize(); }, 800);
   window.addEventListener('resize', () => { if(map) map.invalidateSize(); });
 
-  map.on('click', async e => {
-    const lat = e.latlng.lat, lon = e.latlng.lng;
+  const hasObserver = () => {
+    if(marker) return true;
+    try { getCurrentObserverCoord(); return true; } catch { return false; }
+  };
+  const handleMapClick = async (lat, lon) => {
+    if((mapClickMode === 'target' || mapClickMode === 'route') && !hasObserver()){
+      showToast('Спершу поставте Спостерігача (А): кнопка «Клік = Спостерігач (А)», потім дотик по карті.', true);
+      return;
+    }
     if(mapClickMode === 'target'){
       await setTargetAndBuildProfile(lat, lon);
     } else if(mapClickMode === 'route'){
@@ -1777,7 +1807,25 @@ function initMap(){
       setStatus(`${v.text} · ${place} · ${elev !== null ? `${fmt(elev,1)} м` : 'висота н/д'} · ${formatWindLine(wx)} · ${formatPrecipLine(wx)} · ${cbTxt} · ${latLonToMgrs(lat, lon)}`);
     }
     refreshChecks();
-  });
+  };
+
+  let lastLeafletClick = 0, tapStart = null;
+  map.on('click', e => { lastLeafletClick = Date.now(); handleMapClick(e.latlng.lat, e.latlng.lng); });
+
+  // Резерв: якщо Leaflet «проковтнув» короткий дотик, обробляємо його самі
+  const cont = map.getContainer();
+  cont.addEventListener('pointerdown', e => {
+    if(e.pointerType === 'mouse' && e.button !== 0) return;
+    const skip = e.target && e.target.closest && e.target.closest('.leaflet-marker-icon,.leaflet-popup,.leaflet-control,.leaflet-tooltip,button,a,input,select');
+    tapStart = { x: e.clientX, y: e.clientY, t: Date.now(), id: e.pointerId, ok: !skip };
+  }, true);
+  cont.addEventListener('pointerup', e => {
+    const st = tapStart; tapStart = null;
+    if(!st || !st.ok || e.pointerId !== st.id) return;
+    if(Math.hypot(e.clientX - st.x, e.clientY - st.y) > 12 || Date.now() - st.t > 700) return;
+    const ll = map.mouseEventToLatLng(e);
+    setTimeout(() => { if(lastLeafletClick < st.t) handleMapClick(ll.lat, ll.lng); }, 140);
+  }, true);
 }
 
 function setTileLayer(type){
@@ -1994,6 +2042,7 @@ async function buildRouteProfile(){
     renderProfileCanvas(activeProfileData, -1);
     setStatus(`Маршрут: ${fmt(total / 1000, 1)} км, ${routePts.length} проміжних точок${res.blocked ? ' · ⛔ LOS перекрито' : ''}.`);
     saveLocalState(); refreshChecks();
+    showToast(`🛣 Маршрут: ${fmt(total / 1000, 1)} км, точок: ${routePts.length}${res.blocked ? ' · ⛔ LOS перекрито' : ''}`);
 
     // Погода та вітер у вершинах маршруту (ділянка j закінчується у вершині j+1)
     const wpts = [...routePts, { lat: B.lat, lon: B.lon, elev: targetPoint.elev }];
@@ -2599,6 +2648,7 @@ async function setTargetAndBuildProfile(lat, lon, keepRoute = false){
 
     saveLocalState();
     refreshChecks();
+    showToast(`🎯 Ціль Б поставлено · ${bd.distance >= 1000 ? fmt(bd.distance / 1000, 2) + ' км' : fmt(bd.distance, 0) + ' м'}${blocked ? ' · ⛔ LOS перекрито' : ''}`);
     return activeProfileData;
   } catch (err) {
     if(seq === targetSeq) setStatus('Ціль Б не поставлено: ' + err.message + '. Торкніться карти ще раз.', true);

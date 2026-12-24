@@ -1,6 +1,6 @@
 // Під час кожного оновлення index.html збільшуйте номер версії
 const PREFIX = 'terrain-scanner-';
-const CACHE = PREFIX + 'v2.51-1';
+const CACHE = PREFIX + 'v2.52-1';
 const LEAFLET = [
   'https://unpkg.com/leaflet@1.9.4/dist/leaflet.css',
   'https://unpkg.com/leaflet@1.9.4/dist/leaflet.js'
@@ -10,7 +10,10 @@ const SHELL = ['./', './index.html', './manifest.webmanifest', './icon-192.png',
 
 self.addEventListener('install', e => {
   e.waitUntil(caches.open(CACHE)
-    .then(c => c.addAll(SHELL.map(u => new Request(u, { cache: 'reload' }))))
+    .then(c => Promise.all(SHELL.map(u => c.add(new Request(u, { cache: 'reload' })).catch(err => {
+      // свої файли обов'язкові, зовнішній Leaflet — за можливості
+      if(!LEAFLET.includes(u)) throw err;
+    }))))
     .then(() => self.skipWaiting()));
 });
 
@@ -37,7 +40,7 @@ self.addEventListener('fetch', e => {
 
   // Свої файли: спочатку мережа, без неї — кеш
   e.respondWith(
-    fetch(req).then(res => {
+    fetch(req, { cache: 'no-cache' }).then(res => {
       if (res.ok) {
         const copy = res.clone();
         e.waitUntil(caches.open(CACHE).then(c => c.put(req, copy)));
