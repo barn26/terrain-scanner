@@ -269,7 +269,7 @@ footer{text-align:center;color:var(--muted);font-size:11px;padding:18px 4px;line
 <header>
   <div style="display:flex;align-items:baseline;justify-content:space-between;gap:8px;flex-wrap:wrap">
     <h1>◉ TERRAIN SCANNER PRO</h1>
-    <button type="button" id="verBtn" class="ver-chip" title="Поточна версія v2.52 · 24.12.2026">Історія версій TERRAIN SCANNER PRO</button>
+    <button type="button" id="verBtn" class="ver-chip" title="Поточна версія v2.53 · 24.12.2026">Історія версій TERRAIN SCANNER PRO</button>
   </div>
   <div class="sub">Viewshed + 60% Френель · 360° · Пошук НП · Гібрид (вулиці + супутник) · Вітер, опади, туман, видимість для польоту</div>
 </header>
@@ -586,9 +586,118 @@ footer{text-align:center;color:var(--muted);font-size:11px;padding:18px 4px;line
       <h3 id="verModalTitle">Історія версій TERRAIN SCANNER PRO</h3>
       <button type="button" id="verCloseBtn" class="ver-close-btn">✕ Закрити</button>
     </div>
+    <div style="font-size:12px;margin:6px 0 10px;color:var(--muted)">Ви використовуєте: <b id="verCurrent" style="color:var(--accent)">v2.53 · 24.12.2026</b></div>
+    <div style="display:flex;gap:8px;flex-wrap:wrap;margin-bottom:10px">
+      <button type="button" class="small-btn" id="verCheckBtn">🔄 Перевірити оновлення</button>
+      <button type="button" class="small-btn" id="verForceBtn">🧹 Оновити примусово (очистити кеш)</button>
+    </div>
     <div class="ver-entry" style="border-color:rgba(69,198,176,.5)">
       <div class="ver-entry-top">
-        <span class="ver-entry-title">v2.35 <span class="badge ok">поточна</span></span>
+        <span class="ver-entry-title">v2.53 <span class="badge ok">поточна</span></span>
+        <span class="ver-entry-date">24.12.2026</span>
+      </div>
+      <ul>
+        <li>Програма сама перевіряє, чи є нова версія, і показує кнопку <b>«Оновити»</b>; у цьому вікні є ручна перевірка та примусове оновлення.</li>
+        <li>Резервне розпізнавання дотику на карті, сповіщення про дії та помилки поверх екрана.</li>
+        <li>Запасне джерело висот і легший розрахунок маршруту; прогноз погоди кешується на 5 хв.</li>
+      </ul>
+    </div>
+    <div class="ver-entry">
+      <div class="ver-entry-top">
+        <span class="ver-entry-title">v2.51</span>
+        <span class="ver-entry-date">24.12.2026</span>
+      </div>
+      <ul>
+        <li>Профіль рельєфу: тонкі лінії з висотою через кожні <b>N км</b> (поле «Лінії кожні»); дотик переносить на карту.</li>
+      </ul>
+    </div>
+    <div class="ver-entry">
+      <div class="ver-entry-top">
+        <span class="ver-entry-title">v2.50</span>
+        <span class="ver-entry-date">24.12.2026</span>
+      </div>
+      <ul>
+        <li>Режими кліку узгоджено: А / Ціль Б / Точка маршруту (також пошук та історія координат).</li>
+        <li>Після переміщення А профіль А→Б перебудовується автоматично.</li>
+      </ul>
+    </div>
+    <div class="ver-entry">
+      <div class="ver-entry-top">
+        <span class="ver-entry-title">v2.49</span>
+        <span class="ver-entry-date">24.12.2026</span>
+      </div>
+      <ul>
+        <li>Надійніше ставиться Ціль Б: повтор запитів висот, дрібний зсув пальця не скасовує клік, миттєва позначка.</li>
+      </ul>
+    </div>
+    <div class="ver-entry">
+      <div class="ver-entry-top">
+        <span class="ver-entry-title">v2.48</span>
+        <span class="ver-entry-date">24.12.2026</span>
+      </div>
+      <ul>
+        <li>Профіль рельєфу <b>на весь екран</b>.</li>
+        <li>Вертикальні лінії з висотою: найвища, найнижча точки та перекриття LOS; дотик переносить на карту.</li>
+      </ul>
+    </div>
+    <div class="ver-entry">
+      <div class="ver-entry-top">
+        <span class="ver-entry-title">v2.47</span>
+        <span class="ver-entry-date">22.12.2026</span>
+      </div>
+      <ul>
+        <li>Мінімальна висота польоту по кожній ділянці маршруту.</li>
+      </ul>
+    </div>
+    <div class="ver-entry">
+      <div class="ver-entry-top">
+        <span class="ver-entry-title">v2.45</span>
+        <span class="ver-entry-date">22.12.2026</span>
+      </div>
+      <ul>
+        <li><b>Маршрут польоту</b>: згинання лінії А→Б, точки маршруту; видимість, ретранслятор, вітер і погода рахуються по маршруту.</li>
+      </ul>
+    </div>
+    <div class="ver-entry">
+      <div class="ver-entry-top">
+        <span class="ver-entry-title">v2.44</span>
+        <span class="ver-entry-date">22.12.2026</span>
+      </div>
+      <ul>
+        <li>Світло відносно А: коли сіріє / можна брати нічного дрона / світає; колонка «Світло» в таблиці видимості.</li>
+      </ul>
+    </div>
+    <div class="ver-entry">
+      <div class="ver-entry-top">
+        <span class="ver-entry-title">v2.42</span>
+        <span class="ver-entry-date">21.12.2026</span>
+      </div>
+      <ul>
+        <li>У вікні «Спостерігач (А)»: відстань і азимут до Б; варіант «підняти борт» поруч із ретранслятором; висоти в порадах.</li>
+      </ul>
+    </div>
+    <div class="ver-entry">
+      <div class="ver-entry-top">
+        <span class="ver-entry-title">v2.38</span>
+        <span class="ver-entry-date">21.12.2026</span>
+      </div>
+      <ul>
+        <li>Розумний радник прибрано; помилка MGRS показується біля поля; рядок про перекриття LOS у вікні А.</li>
+      </ul>
+    </div>
+    <div class="ver-entry">
+      <div class="ver-entry-top">
+        <span class="ver-entry-title">v2.36</span>
+        <span class="ver-entry-date">21.12.2026</span>
+      </div>
+      <ul>
+        <li>Єдиний вердикт польоту: видимість, хмари, обледеніння, мряка; дані А→Б перенесено у вікно А без повторів.</li>
+        <li>PWA через GitHub Pages.</li>
+      </ul>
+    </div>
+    <div class="ver-entry">
+      <div class="ver-entry-top">
+        <span class="ver-entry-title">v2.35</span>
         <span class="ver-entry-date">20.12.2026</span>
       </div>
       <ul>
@@ -631,7 +740,7 @@ const STORAGE_KEY = 'terrain_scanner_pro_v2_9_state';
 const DEM_CACHE_KEY = 'terrain_scanner_dem_cache_v2';
 const PLACE_CACHE_KEY = 'terrain_scanner_place_cache_v1';
 const WEATHER_CACHE_KEY = 'terrain_scanner_weather_cache_v10_r2';
-const WEATHER_TTL_MS = 60 * 1000;
+const WEATHER_TTL_MS = 5 * 60 * 1000;
 
 let coordMode = 'mgrs';
 let mapClickMode = 'obs';
@@ -694,6 +803,38 @@ function azLabel(az){
 function getUavHeight(){
   const v = parseFloat($('tgtH').value);
   return (Number.isFinite(v) && v >= 0) ? v : 50;
+}
+
+const APP_VERSION = 'v2.53';
+const APP_STAMP = 'v2.53 · 24.12.2026';
+
+async function hardReload(){
+  try { const regs = await navigator.serviceWorker.getRegistrations(); await Promise.all(regs.map(r => r.unregister())); } catch {}
+  try { const keys = await caches.keys(); await Promise.all(keys.filter(k => k.startsWith('terrain-scanner-')).map(k => caches.delete(k))); } catch {}
+  location.href = location.pathname + '?upd=' + Date.now();
+}
+
+function showUpdateBanner(newVer){
+  if(document.getElementById('updBanner')) return;
+  const b = document.createElement('div');
+  b.id = 'updBanner';
+  b.style.cssText = 'position:fixed;left:8px;right:8px;top:calc(8px + env(safe-area-inset-top));z-index:10000;padding:10px 12px;border-radius:10px;background:#10263d;border:1px solid #45c6b0;color:#edf4ff;font-size:13px;display:flex;gap:10px;align-items:center;box-shadow:0 4px 18px rgba(0,0,0,.55)';
+  b.innerHTML = `<span style="flex:1">🔄 Доступна нова версія <b>${newVer}</b> (у вас ${APP_VERSION}).</span>`;
+  const btn = document.createElement('button');
+  btn.textContent = 'Оновити'; btn.style.cssText = 'padding:8px 14px;width:auto;margin:0';
+  btn.addEventListener('click', hardReload);
+  b.appendChild(btn);
+  document.body.appendChild(b);
+}
+
+async function checkForUpdate(manual = false){
+  try {
+    const res = await fetch('index.html?chk=' + Date.now(), { cache: 'no-store' });
+    if(!res.ok) throw new Error('HTTP ' + res.status);
+    const m = (await res.text()).match(/const APP_VERSION = '([^']+)'/);
+    if(m && m[1] !== APP_VERSION){ showUpdateBanner(m[1]); if(manual) showToast(`Є нова версія ${m[1]} — натисніть «Оновити».`); }
+    else if(manual) showToast(`У вас остання версія ${APP_VERSION}.`);
+  } catch (e) { if(manual) showToast('Не вдалося перевірити оновлення: ' + e.message, true); }
 }
 
 function showToast(msg, isErr = false){
@@ -930,7 +1071,20 @@ async function fetchElevationsRaw(points){
         data = d;
       } catch (e) { lastErr = e.name === 'AbortError' ? new Error('таймаут запиту висот') : e; }
     }
-    if(!data) throw lastErr || new Error('немає відповіді');
+    if(!data){
+      // запасне джерело: OpenTopoData (SRTM 90 м)
+      try {
+        await new Promise(r => setTimeout(r, 1100));
+        const locs = chunk.map(p => `${Number(p.lat).toFixed(5)},${Number(p.lon).toFixed(5)}`).join('|');
+        const r2 = await fetch(`https://api.opentopodata.org/v1/srtm90m?locations=${locs}`);
+        const d2 = r2.ok ? await r2.json() : null;
+        if(d2 && d2.status === 'OK' && Array.isArray(d2.results) && d2.results.length === chunk.length){
+          out.push(...d2.results.map(x => Number(x.elevation)));
+          continue;
+        }
+      } catch {}
+      throw lastErr || new Error('немає відповіді');
+    }
     out.push(...data.elevation.map(Number));
   }
   return out;
@@ -1929,7 +2083,7 @@ function routeLegs(verts){
 
 // Точки вздовж маршруту (вершини входять точно) + промінь від А до кожної з них
 function densifyRoute(verts, legs, total){
-  const step = Math.max(200, total / 40), pts = [];
+  const step = Math.max(250, total / 32), pts = [];
   let acc = 0;
   legs.forEach((leg, j) => {
     const a = verts[j], b = verts[j + 1], parts = Math.max(1, Math.ceil(leg.len / step));
@@ -1946,7 +2100,7 @@ function planRouteRays(pts, A){
   const all = pts.map(p => ({ lat: p.lat, lon: p.lon }));
   pts.forEach(p => {
     p.D = bearingAndDist(A.lat, A.lon, p.lat, p.lon).distance;
-    p.M = p.D < 150 ? 0 : Math.min(20, Math.max(4, Math.round(p.D / 300)));
+    p.M = p.D < 150 ? 0 : Math.min(14, Math.max(4, Math.round(p.D / 400)));
     p.rayStart = all.length;
     for(let k = 1; k < p.M; k++){
       const t = k / p.M;
@@ -3109,6 +3263,7 @@ function handleProfilePointer(clientX){
   const pad = 34, plotW = logicalW - pad*2;
   const idx = Math.round(Math.max(0, Math.min(1, (clickX - pad) / plotW)) * (activeProfileData.samples.length - 1));
   const s = activeProfileData.samples[idx];
+  if(!s) return;
   const stateTxt = !s.losOk ? 'ТІНЬ LOS' : (!s.fresOk ? 'ТІНЬ F1' : 'ЧИСТО');
   const prefix = activeProfileData.route ? 'Маршрут' : activeProfileData.mode === 'p2p' ? 'Лінія А→Б' : `Промінь ${azLabel(activeProfileData.azimuth)}`;
   inspectPointAt(s.lat, s.lon, s.z, `${prefix} · ${stateTxt}`, idx);
@@ -3577,6 +3732,11 @@ window.addEventListener('load', () => {
   document.querySelectorAll('[data-wxmodel]').forEach(b => b.addEventListener('click', () => window.selectWeatherModel(b.dataset.wxmodel)));
 
   const verBtn = $('verBtn'), verBackdrop = $('verModalBackdrop'), verClose = $('verCloseBtn');
+  $('verCheckBtn')?.addEventListener('click', () => checkForUpdate(true));
+  $('verForceBtn')?.addEventListener('click', () => hardReload());
+  setTimeout(() => checkForUpdate(false), 2500);
+  setInterval(() => checkForUpdate(false), 10 * 60 * 1000);
+  document.addEventListener('visibilitychange', () => { if(!document.hidden) checkForUpdate(false); });
   verBtn?.addEventListener('click', () => verBackdrop && verBackdrop.classList.remove('hidden'));
   verClose?.addEventListener('click', () => verBackdrop && verBackdrop.classList.add('hidden'));
   verBackdrop?.addEventListener('click', e => { if(e.target === verBackdrop) verBackdrop.classList.add('hidden'); });

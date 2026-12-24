@@ -1,6 +1,6 @@
 // Під час кожного оновлення index.html збільшуйте номер версії
 const PREFIX = 'terrain-scanner-';
-const CACHE = PREFIX + 'v2.52-1';
+const CACHE = PREFIX + 'v2.53-1';
 const LEAFLET = [
   'https://unpkg.com/leaflet@1.9.4/dist/leaflet.css',
   'https://unpkg.com/leaflet@1.9.4/dist/leaflet.js'
@@ -37,6 +37,9 @@ self.addEventListener('fetch', e => {
   }
   // API та тайли карт не перехоплюємо
   if (url.origin !== self.location.origin) return;
+
+  // службові запити перевірки версії не кешуємо
+  if (url.searchParams.has('chk')) return;
 
   // Свої файли: спочатку мережа, без неї — кеш
   e.respondWith(
