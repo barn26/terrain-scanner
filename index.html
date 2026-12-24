@@ -269,7 +269,7 @@ footer{text-align:center;color:var(--muted);font-size:11px;padding:18px 4px;line
 <header>
   <div style="display:flex;align-items:baseline;justify-content:space-between;gap:8px;flex-wrap:wrap">
     <h1>◉ TERRAIN SCANNER PRO</h1>
-    <button type="button" id="verBtn" class="ver-chip" title="Натисніть, щоб переглянути історію версій">v2.48 · 24.12.2026</button>
+    <button type="button" id="verBtn" class="ver-chip" title="Натисніть, щоб переглянути історію версій">v2.49 · 24.12.2026</button>
   </div>
   <div class="sub">Viewshed + 60% Френель · 360° · Пошук НП · Гібрид (вулиці + супутник) · Вітер, опади, туман, видимість для польоту</div>
 </header>
@@ -894,13 +894,19 @@ async function fetchElevationsRaw(points){
     const lats = chunk.map(p => Number(p.lat).toFixed(6)).join(',');
     const lons = chunk.map(p => Number(p.lon).toFixed(6)).join(',');
     const url = `https://api.open-meteo.com/v1/elevation?latitude=${lats}&longitude=${lons}`;
-    let res = await fetch(url);
-    if(res.status === 429){ await new Promise(r => setTimeout(r, 1500)); res = await fetch(url); }
-    if(!res.ok) throw new Error('API не відповідає (' + res.status + ')');
-    const data = await res.json();
-    if(!Array.isArray(data.elevation) || data.elevation.length !== chunk.length){
-      throw new Error('Некоректна відповідь від DEM API');
+    let data = null, lastErr = null;
+    for(let attempt = 0; attempt < 3 && !data; attempt++){
+      if(attempt) await new Promise(r => setTimeout(r, 900 * attempt));
+      try {
+        const ctrl = new AbortController(), timer = setTimeout(() => ctrl.abort(), 12000);
+        const res = await fetch(url, { signal: ctrl.signal }).finally(() => clearTimeout(timer));
+        if(!res.ok) throw new Error('API не відповідає (' + res.status + ')');
+        const d = await res.json();
+        if(!Array.isArray(d.elevation) || d.elevation.length !== chunk.length) throw new Error('Некоректна відповідь від DEM API');
+        data = d;
+      } catch (e) { lastErr = e.name === 'AbortError' ? new Error('таймаут запиту висот') : e; }
     }
+    if(!data) throw lastErr || new Error('немає відповіді');
     out.push(...data.elevation.map(Number));
   }
   return out;
@@ -1724,6 +1730,7 @@ function initMap(){
     $('map').innerHTML = '<div style="padding:20px;color:#9eb0c8;font-size:13px;text-align:center">Карта недоступна офлайн (Leaflet не завантажився).</div>';
     return;
   }
+  if(L.Draggable && L.Draggable.prototype.options) L.Draggable.prototype.options.clickTolerance = 10; // дрібний зсув пальця не скасовує клік
   map = L.map('map', { maxZoom: 22 }).setView([49.8419, 24.0315], 11);
   linkGroupLayer = L.layerGroup().addTo(map);
   rangeRingsLayer = L.layerGroup().addTo(map);
@@ -2462,11 +2469,27 @@ function setObserverCoord(lat, lon){
 }
 
 // === ПРОФІЛЬ А -> Б ===
+let targetSeq = 0;
+
+function showPendingTarget(lat, lon){
+  if(!map) return;
+  if(targetMarker){ map.removeLayer(targetMarker); targetMarker = null; }
+  targetMarker = L.circleMarker([lat, lon], { radius: 9, color: '#f3c969', weight: 3, dashArray: '3,3', fillColor: '#45c6b0', fillOpacity: 0.5 }).addTo(map);
+}
+
 async function setTargetAndBuildProfile(lat, lon, keepRoute = false){
   if(!keepRoute){ routePts = []; routeSeq++; }
+  const seq = ++targetSeq;
   stopAuto360();
   try {
-    const obs = getCurrentObserverCoord();
+    let obs;
+    try { obs = getCurrentObserverCoord(); }
+    catch (e) {
+      const m = marker && marker.getLatLng();
+      if(!m) throw e;
+      obs = { lat: m.lat, lon: m.lng };
+    }
+    showPendingTarget(lat, lon);
     const bd = bearingAndDist(obs.lat, obs.lon, lat, lon);
     const numSamples = 37;
     const linePts = [];
@@ -2477,6 +2500,10 @@ async function setTargetAndBuildProfile(lat, lon, keepRoute = false){
 
     setStatus(`Побудова профілю Точка А → Ціль Б (${fmt(bd.distance, 0)} м, азимут ${fmt(bd.azimuth, 0)}°)...`);
     const elevs = await fetchElevations(linePts);
+    if(seq !== targetSeq) return null;
+    let lastZ = elevs.find(Number.isFinite);
+    if(!Number.isFinite(lastZ)) throw new Error('немає даних рельєфу, спробуйте ще раз');
+    for(let i = 0; i < elevs.length; i++){ if(Number.isFinite(elevs[i])) lastZ = elevs[i]; else elevs[i] = lastZ; }
 
     const obsH = Math.max(0, parseFloat($('obsH').value) || 0);
     const tgtH = getUavHeight();
@@ -2550,7 +2577,7 @@ async function setTargetAndBuildProfile(lat, lon, keepRoute = false){
     refreshChecks();
     return activeProfileData;
   } catch (err) {
-    setStatus('Помилка профілю до цілі: ' + err.message, true);
+    if(seq === targetSeq) setStatus('Ціль Б не поставлено: ' + err.message + '. Торкніться карти ще раз.', true);
     return null;
   }
 }

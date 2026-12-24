@@ -1,6 +1,6 @@
 // Під час кожного оновлення index.html збільшуйте номер версії
 const PREFIX = 'terrain-scanner-';
-const CACHE = PREFIX + 'v2.48-1';
+const CACHE = PREFIX + 'v2.49-1';
 const LEAFLET = [
   'https://unpkg.com/leaflet@1.9.4/dist/leaflet.css',
   'https://unpkg.com/leaflet@1.9.4/dist/leaflet.js'
