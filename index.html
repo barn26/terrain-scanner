@@ -269,7 +269,7 @@ footer{text-align:center;color:var(--muted);font-size:11px;padding:18px 4px;line
 <header>
   <div style="display:flex;align-items:baseline;justify-content:space-between;gap:8px;flex-wrap:wrap">
     <h1>◉ TERRAIN SCANNER PRO</h1>
-    <button type="button" id="verBtn" class="ver-chip" title="Поточна версія v2.53 · 24.12.2026">Історія версій TERRAIN SCANNER PRO</button>
+    <button type="button" id="verBtn" class="ver-chip" title="Поточна версія v2.54 · 24.12.2026">Історія версій TERRAIN SCANNER PRO</button>
   </div>
   <div class="sub">Viewshed + 60% Френель · 360° · Пошук НП · Гібрид (вулиці + супутник) · Вітер, опади, туман, видимість для польоту</div>
 </header>
@@ -586,14 +586,24 @@ footer{text-align:center;color:var(--muted);font-size:11px;padding:18px 4px;line
       <h3 id="verModalTitle">Історія версій TERRAIN SCANNER PRO</h3>
       <button type="button" id="verCloseBtn" class="ver-close-btn">✕ Закрити</button>
     </div>
-    <div style="font-size:12px;margin:6px 0 10px;color:var(--muted)">Ви використовуєте: <b id="verCurrent" style="color:var(--accent)">v2.53 · 24.12.2026</b></div>
+    <div style="font-size:12px;margin:6px 0 10px;color:var(--muted)">Ви використовуєте: <b id="verCurrent" style="color:var(--accent)">v2.54 · 24.12.2026</b></div>
     <div style="display:flex;gap:8px;flex-wrap:wrap;margin-bottom:10px">
       <button type="button" class="small-btn" id="verCheckBtn">🔄 Перевірити оновлення</button>
       <button type="button" class="small-btn" id="verForceBtn">🧹 Оновити примусово (очистити кеш)</button>
     </div>
     <div class="ver-entry" style="border-color:rgba(69,198,176,.5)">
       <div class="ver-entry-top">
-        <span class="ver-entry-title">v2.53 <span class="badge ok">поточна</span></span>
+        <span class="ver-entry-title">v2.54 <span class="badge ok">поточна</span></span>
+        <span class="ver-entry-date">24.12.2026</span>
+      </div>
+      <ul>
+        <li><b>Рельєф береться з плиток Terrarium (AWS) без лімітів запитів</b>: виправлено помилку 429, через яку не ставилась Ціль Б і не будувався маршрут. Open-Meteo лишився запасним.</li>
+        <li>Менше погодних запитів по маршруту (близькі точки ділять один прогноз).</li>
+      </ul>
+    </div>
+    <div class="ver-entry">
+      <div class="ver-entry-top">
+        <span class="ver-entry-title">v2.53</span>
         <span class="ver-entry-date">24.12.2026</span>
       </div>
       <ul>
@@ -805,8 +815,8 @@ function getUavHeight(){
   return (Number.isFinite(v) && v >= 0) ? v : 50;
 }
 
-const APP_VERSION = 'v2.53';
-const APP_STAMP = 'v2.53 · 24.12.2026';
+const APP_VERSION = 'v2.54';
+const APP_STAMP = 'v2.54 · 24.12.2026';
 
 async function hardReload(){
   try { const regs = await navigator.serviceWorker.getRegistrations(); await Promise.all(regs.map(r => r.unregister())); } catch {}
@@ -1052,7 +1062,62 @@ function ptKey(lat, lon){
   return `${Number(lat).toFixed(5)},${Number(lon).toFixed(5)}`;
 }
 
+// ===== Рельєф із плиток Terrarium (AWS): без лімітів запитів, ~25–40 м на піксель =====
+const TILE_Z = 12;
+const tileCache = new Map();
+
+function tileCoords(lat, lon, z){
+  const n = 2 ** z, latR = lat * Math.PI / 180;
+  const xf = (lon + 180) / 360 * n;
+  const yf = (1 - Math.log(Math.tan(latR) + 1 / Math.cos(latR)) / Math.PI) / 2 * n;
+  const x = Math.floor(xf), y = Math.floor(yf);
+  return { x, y, px: (xf - x) * 256, py: (yf - y) * 256 };
+}
+
+function terrariumAt(data, px, py){
+  const fx = Math.min(254.999, Math.max(0, px - 0.5)), fy = Math.min(254.999, Math.max(0, py - 0.5));
+  const x0 = Math.floor(fx), y0 = Math.floor(fy), tx = fx - x0, ty = fy - y0;
+  const e = (x, y) => { const i = (y * 256 + x) * 4; return data[i] * 256 + data[i + 1] + data[i + 2] / 256 - 32768; };
+  return (e(x0, y0) * (1 - tx) + e(x0 + 1, y0) * tx) * (1 - ty) + (e(x0, y0 + 1) * (1 - tx) + e(x0 + 1, y0 + 1) * tx) * ty;
+}
+
+function loadTile(z, x, y){
+  const key = `${z}/${x}/${y}`;
+  if(tileCache.has(key)) return tileCache.get(key);
+  const p = (async () => {
+    const res = await fetch(`https://s3.amazonaws.com/elevation-tiles-prod/terrarium/${key}.png`);
+    if(!res.ok) throw new Error('плитка рельєфу: ' + res.status);
+    const bmp = await createImageBitmap(await res.blob(), { colorSpaceConversion: 'none', premultiplyAlpha: 'none' });
+    const c = document.createElement('canvas'); c.width = 256; c.height = 256;
+    const g = c.getContext('2d', { willReadFrequently: true });
+    g.drawImage(bmp, 0, 0);
+    return g.getImageData(0, 0, 256, 256).data;
+  })();
+  tileCache.set(key, p);
+  p.catch(() => tileCache.delete(key));
+  if(tileCache.size > 40) tileCache.delete(tileCache.keys().next().value);
+  return p;
+}
+
+async function fetchElevationsTiles(points){
+  const info = points.map(p => { const t = tileCoords(p.lat, p.lon, TILE_Z); return { ...t, key: `${TILE_Z}/${t.x}/${t.y}` }; });
+  const uniq = new Map(info.map(t => [t.key, t]));
+  const keys = [...uniq.keys()], tiles = {};
+  for(let i = 0; i < keys.length; i += 6){
+    await Promise.all(keys.slice(i, i + 6).map(async k => { const t = uniq.get(k); tiles[k] = await loadTile(TILE_Z, t.x, t.y); }));
+  }
+  return info.map(t => terrariumAt(tiles[t.key], t.px, t.py));
+}
+
 async function fetchElevationsRaw(points){
+  try {
+    const t = await fetchElevationsTiles(points);
+    if(t.length === points.length && t.every(Number.isFinite)) return t;
+  } catch (e) { console.warn('Плитки рельєфу недоступні, пробуємо API:', e); }
+  return fetchElevationsApi(points);
+}
+
+async function fetchElevationsApi(points){
   const out = [];
   for(let i = 0; i < points.length; i += 100){
     const chunk = points.slice(i, i + 100);
@@ -1065,7 +1130,7 @@ async function fetchElevationsRaw(points){
       try {
         const ctrl = new AbortController(), timer = setTimeout(() => ctrl.abort(), 12000);
         const res = await fetch(url, { signal: ctrl.signal }).finally(() => clearTimeout(timer));
-        if(!res.ok) throw new Error('API не відповідає (' + res.status + ')');
+        if(!res.ok) throw new Error(res.status === 429 ? 'ліміт запитів сервера висот (429), зачекайте хвилину' : 'API не відповідає (' + res.status + ')');
         const d = await res.json();
         if(!Array.isArray(d.elevation) || d.elevation.length !== chunk.length) throw new Error('Некоректна відповідь від DEM API');
         data = d;
@@ -2200,7 +2265,13 @@ async function buildRouteProfile(){
 
     // Погода та вітер у вершинах маршруту (ділянка j закінчується у вершині j+1)
     const wpts = [...routePts, { lat: B.lat, lon: B.lon, elev: targetPoint.elev }];
-    const wxs = await Promise.all(wpts.map(p => getWeatherAtHeight(p.lat, p.lon, tgtH, false, Number.isFinite(p.elev) ? p.elev : null)));
+    const uniq = [], link = wpts.map(p => {
+      let u = uniq.findIndex(q => bearingAndDist(q.lat, q.lon, p.lat, p.lon).distance < 3000);
+      if(u < 0){ uniq.push(p); u = uniq.length - 1; }
+      return u;
+    });
+    const wxu = await Promise.all(uniq.map(p => getWeatherAtHeight(p.lat, p.lon, tgtH, false, Number.isFinite(p.elev) ? p.elev : null)));
+    const wxs = link.map(u => wxu[u]);
     if(seq !== routeSeq || !lastFlightTrackInfo || !lastFlightTrackInfo.route) return activeProfileData;
     lastFlightTrackInfo.route.wind = routeWindSummary(legs, wxs, total);
     lastFlightTrackInfo.route.wx = routeWeatherSummary(wxs);
