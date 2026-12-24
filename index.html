@@ -269,7 +269,7 @@ footer{text-align:center;color:var(--muted);font-size:11px;padding:18px 4px;line
 <header>
   <div style="display:flex;align-items:baseline;justify-content:space-between;gap:8px;flex-wrap:wrap">
     <h1>◉ TERRAIN SCANNER PRO</h1>
-    <button type="button" id="verBtn" class="ver-chip" title="Поточна версія v2.54 · 24.12.2026">Історія версій TERRAIN SCANNER PRO</button>
+    <button type="button" id="verBtn" class="ver-chip" title="Поточна версія v2.55 · 24.12.2026">Історія версій TERRAIN SCANNER PRO</button>
   </div>
   <div class="sub">Viewshed + 60% Френель · 360° · Пошук НП · Гібрид (вулиці + супутник) · Вітер, опади, туман, видимість для польоту</div>
 </header>
@@ -586,14 +586,24 @@ footer{text-align:center;color:var(--muted);font-size:11px;padding:18px 4px;line
       <h3 id="verModalTitle">Історія версій TERRAIN SCANNER PRO</h3>
       <button type="button" id="verCloseBtn" class="ver-close-btn">✕ Закрити</button>
     </div>
-    <div style="font-size:12px;margin:6px 0 10px;color:var(--muted)">Ви використовуєте: <b id="verCurrent" style="color:var(--accent)">v2.54 · 24.12.2026</b></div>
+    <div style="font-size:12px;margin:6px 0 10px;color:var(--muted)">Ви використовуєте: <b id="verCurrent" style="color:var(--accent)">v2.55 · 24.12.2026</b></div>
     <div style="display:flex;gap:8px;flex-wrap:wrap;margin-bottom:10px">
       <button type="button" class="small-btn" id="verCheckBtn">🔄 Перевірити оновлення</button>
       <button type="button" class="small-btn" id="verForceBtn">🧹 Оновити примусово (очистити кеш)</button>
     </div>
     <div class="ver-entry" style="border-color:rgba(69,198,176,.5)">
       <div class="ver-entry-top">
-        <span class="ver-entry-title">v2.54 <span class="badge ok">поточна</span></span>
+        <span class="ver-entry-title">v2.55 <span class="badge ok">поточна</span></span>
+        <span class="ver-entry-date">24.12.2026</span>
+      </div>
+      <ul>
+        <li><b>Помилка прогнозу HTTP 429</b> (ліміт запитів сервера погоди): менше й рідші запити, повторне використання вже завантаженого прогнозу, пауза після 429, збережений прогноз до 3 годин.</li>
+        <li>Запасне джерело погоди <b>MET Norway</b> (вітер, температура, хмарність, опади; погодинної видимості немає).</li>
+      </ul>
+    </div>
+    <div class="ver-entry">
+      <div class="ver-entry-top">
+        <span class="ver-entry-title">v2.54</span>
         <span class="ver-entry-date">24.12.2026</span>
       </div>
       <ul>
@@ -750,7 +760,7 @@ const STORAGE_KEY = 'terrain_scanner_pro_v2_9_state';
 const DEM_CACHE_KEY = 'terrain_scanner_dem_cache_v2';
 const PLACE_CACHE_KEY = 'terrain_scanner_place_cache_v1';
 const WEATHER_CACHE_KEY = 'terrain_scanner_weather_cache_v10_r2';
-const WEATHER_TTL_MS = 5 * 60 * 1000;
+const WEATHER_TTL_MS = 10 * 60 * 1000;
 
 let coordMode = 'mgrs';
 let mapClickMode = 'obs';
@@ -815,8 +825,8 @@ function getUavHeight(){
   return (Number.isFinite(v) && v >= 0) ? v : 50;
 }
 
-const APP_VERSION = 'v2.54';
-const APP_STAMP = 'v2.54 · 24.12.2026';
+const APP_VERSION = 'v2.55';
+const APP_STAMP = 'v2.55 · 24.12.2026';
 
 async function hardReload(){
   try { const regs = await navigator.serviceWorker.getRegistrations(); await Promise.all(regs.map(r => r.unregister())); } catch {}
@@ -1347,6 +1357,88 @@ function medianOf(arr){
 
 const weatherInflight = new Map();
 
+let wxCooldownUntil = 0;     // після 429 не засипаємо сервер запитами
+let wiLast = null;           // останній прогноз для панелі WEATHER INTELLIGENCE
+const wxLimited = () => Date.now() < wxCooldownUntil;
+
+function wxFetch(url, ms){
+  if(wxLimited()){
+    const till = new Date(wxCooldownUntil).toLocaleTimeString('uk-UA', { hour: '2-digit', minute: '2-digit' });
+    return Promise.reject(new Error(`ліміт запитів Open-Meteo (429), пауза до ${till}`));
+  }
+  return fetchWithTimeout(url, ms).then(res => {
+    if(res.status === 429){
+      wxCooldownUntil = Date.now() + 3 * 60 * 1000;
+      throw new Error('ліміт запитів Open-Meteo (HTTP 429): це обмеження сервера, спробуйте за кілька хвилин');
+    }
+    return res;
+  });
+}
+
+// --- запасне джерело: MET Norway, перетворене у формат Open-Meteo
+function metWmo(sym, fog){
+  const x = String(sym || '');
+  if(fog >= 60 || x.includes('fog')) return 45;
+  if(x.includes('thunder')) return 95;
+  if(x.includes('sleet')) return 68;
+  if(x.includes('heavysnow')) return 75;
+  if(x.includes('lightsnow')) return 71;
+  if(x.includes('snow')) return 73;
+  if(x.includes('heavyrain')) return 65;
+  if(x.includes('lightrain')) return 61;
+  if(x.includes('rain')) return 63;
+  return 0;
+}
+
+function metToOpenMeteoShape(j){
+  const ts = (j && j.properties && j.properties.timeseries) || [];
+  if(!ts.length) throw new Error('MET Norway: порожня відповідь');
+  const off = -new Date().getTimezoneOffset() * 60, now = Date.now();
+  let ci = 0;
+  ts.forEach((r, i) => { if(Math.abs(Date.parse(r.time) - now) < Math.abs(Date.parse(ts[ci].time) - now)) ci = i; });
+  const rows = ts.slice(ci, ci + 48);
+  const n = v => (v === undefined || v === null || !Number.isFinite(Number(v))) ? NaN : Number(v);
+  const det = r => (r.data && r.data.instant && r.data.instant.details) || {};
+  const n1 = r => (r.data && r.data.next_1_hours) || {};
+  const temp = rows.map(r => n(det(r).air_temperature));
+  const rh = rows.map(r => n(det(r).relative_humidity));
+  const hourly = {
+    time: rows.map(r => new Date(Date.parse(r.time) + off * 1000).toISOString().slice(0, 16)),
+    temperature_2m: temp,
+    relative_humidity_2m: rh,
+    dew_point_2m: rows.map((r, i) => { const d = n(det(r).dew_point_temperature); return Number.isFinite(d) ? d : computeDewPointC(temp[i], rh[i]); }),
+    wind_speed_10m: rows.map(r => n(det(r).wind_speed)),
+    wind_direction_10m: rows.map(r => n(det(r).wind_from_direction)),
+    wind_gusts_10m: rows.map(r => n(det(r).wind_speed_of_gust)),
+    visibility: rows.map(() => NaN),
+    weather_code: rows.map(r => metWmo(n1(r).summary && n1(r).summary.symbol_code, n(det(r).fog_area_fraction))),
+    precipitation: rows.map(r => { const p = n(n1(r).details && n1(r).details.precipitation_amount); return Number.isFinite(p) ? p : 0; })
+  };
+  const d0 = det(rows[0]);
+  return {
+    utc_offset_seconds: off,
+    current: {
+      time: hourly.time[0], temperature_2m: temp[0], relative_humidity_2m: rh[0], dew_point_2m: hourly.dew_point_2m[0],
+      precipitation: hourly.precipitation[0], weather_code: hourly.weather_code[0], cloud_cover: n(d0.cloud_area_fraction),
+      pressure_msl: n(d0.air_pressure_at_sea_level), wind_speed_10m: hourly.wind_speed_10m[0],
+      wind_direction_10m: hourly.wind_direction_10m[0], wind_gusts_10m: hourly.wind_gusts_10m[0]
+    },
+    hourly
+  };
+}
+
+async function fetchMetNo(lat, lon){
+  const res = await fetchWithTimeout(`https://api.met.no/weatherapi/locationforecast/2.0/complete?lat=${Number(lat).toFixed(4)}&lon=${Number(lon).toFixed(4)}`, 9000);
+  if(!res.ok) throw new Error('MET Norway: HTTP ' + res.status);
+  return metToOpenMeteoShape(await res.json());
+}
+
+async function fetchBatchMet(lat, lon){
+  const bundle = buildBundleFromResults([parseWeatherPayload(await fetchMetNo(lat, lon), 'met_no')]);
+  bundle.source = 'met';
+  return bundle;
+}
+
 function fetchWithTimeout(url, ms = 5500){
   const ctrl = new AbortController();
   const id = setTimeout(() => ctrl.abort(), ms);
@@ -1462,7 +1554,13 @@ function buildBundleFromResults(results){
 async function fetchReferenceVisibility(lat, lon){
   try {
     const url = `https://api.open-meteo.com/v1/forecast?latitude=${Number(lat).toFixed(4)}&longitude=${Number(lon).toFixed(4)}&current=temperature_2m&hourly=visibility,weather_code&forecast_days=2&timezone=auto`;
-    const res = await fetchWithTimeout(url, 9000);
+    // той самий прогноз уже є в панелі погоди — не робимо зайвий запит
+    if(wiLast && wiLast.src === 'om' && Date.now() - wiLast.ts < 15 * 60 * 1000 && Math.abs(wiLast.lat - lat) < 0.02 && Math.abs(wiLast.lon - lon) < 0.03){
+      const h0 = wiLast.data.hourly || {}, i0 = pickNearestHourIndex(h0.time, wiLast.data.current && wiLast.data.current.time);
+      const v0 = Number(h0.visibility && h0.visibility[i0]), w0 = Number(h0.weather_code && h0.weather_code[i0]);
+      return { visM: v0 > 0 ? v0 : null, wmo: Number.isFinite(w0) ? w0 : null };
+    }
+    const res = await wxFetch(url, 9000);
     if(!res.ok) return null;
     const data = await res.json(), hr = data.hourly || {};
     const i = pickNearestHourIndex(hr.time, data.current?.time);
@@ -1475,7 +1573,7 @@ async function fetchBatchWeather(lat, lon){
   const modelsParam = WX_MODELS_LIST.join(',');
   const baseParams = `latitude=${Number(lat).toFixed(4)}&longitude=${Number(lon).toFixed(4)}&current=temperature_2m,relative_humidity_2m,wind_speed_10m,wind_direction_10m,wind_gusts_10m,precipitation,weather_code&hourly=wind_speed_10m,wind_direction_10m,wind_gusts_10m,wind_speed_80m,wind_direction_80m,wind_speed_120m,wind_direction_120m,wind_speed_180m,wind_direction_180m,visibility,dew_point_2m,temperature_2m,relative_humidity_2m,weather_code&wind_speed_unit=ms&timezone=auto&forecast_days=1`;
   const url = `https://api.open-meteo.com/v1/forecast?${baseParams}&models=${encodeURIComponent(modelsParam)}`;
-  const res = await fetchWithTimeout(url, 6000);
+  const res = await wxFetch(url, 6000);
   if(!res.ok) throw new Error('batch weather http ' + res.status);
   const data = await res.json();
   const results = [];
@@ -1501,7 +1599,7 @@ async function fetchBatchWeather(lat, lon){
   if(bundle.tempC === null){
     try {
       const fbUrl = `https://api.open-meteo.com/v1/forecast?latitude=${Number(lat).toFixed(4)}&longitude=${Number(lon).toFixed(4)}&current=temperature_2m,relative_humidity_2m,wind_speed_10m,wind_direction_10m,wind_gusts_10m,precipitation,weather_code&hourly=temperature_2m,relative_humidity_2m,dew_point_2m,visibility,weather_code&wind_speed_unit=ms&timezone=auto&forecast_days=1`;
-      const fbRes = await fetchWithTimeout(fbUrl, 4000);
+      const fbRes = await wxFetch(fbUrl, 4000);
       if(fbRes.ok){
         const fbData = await fbRes.json();
         const fbParsed = parseWeatherPayload(fbData, 'best_match');
@@ -1526,8 +1624,12 @@ async function getWeatherAtHeight(lat, lon, heightM, forceRefresh = false, baseE
   const k = weatherKey(lat, lon);
   let bundle = null;
 
-  if(!forceRefresh && cache[k] && (Date.now() - cache[k].ts < WEATHER_TTL_MS)){
-    bundle = cache[k].data;
+  const cached = cache[k], STALE_OK_MS = 3 * 3600 * 1000;
+  const ttl = cached && cached.data && cached.data.source === 'met' ? 2 * 60 * 1000 : WEATHER_TTL_MS;
+  if(!forceRefresh && cached && cached.data && Date.now() - cached.ts < ttl){
+    bundle = cached.data;
+  } else if(!forceRefresh && cached && cached.data && wxLimited() && Date.now() - cached.ts < STALE_OK_MS){
+    bundle = cached.data;      // пауза після 429: показуємо збережений прогноз
   } else {
     try {
       if(!weatherInflight.has(k)){
@@ -1538,8 +1640,18 @@ async function getWeatherAtHeight(lat, lon, heightM, forceRefresh = false, baseE
       cache[k] = { ts: Date.now(), data: bundle };
       saveWeatherCache(cache);
     } catch {
-      if(cache[k] && cache[k].data) bundle = cache[k].data;
-      else return null;
+      if(cached && cached.data && Date.now() - cached.ts < STALE_OK_MS){
+        bundle = cached.data;
+      } else {
+        try {
+          bundle = await fetchBatchMet(lat, lon);
+          cache[k] = { ts: Date.now(), data: bundle };
+          saveWeatherCache(cache);
+        } catch {
+          if(cached && cached.data) bundle = cached.data;
+          else return null;
+        }
+      }
     }
   }
 
@@ -3708,7 +3820,7 @@ function renderHourlyVisibilityTable(){
 const wiSet = (id, value) => { const el = $(id); if(el) el.textContent = value; };
 const wiNum = (v, d=1) => Number.isFinite(Number(v)) ? fmt(Number(v), d) : 'н/д';
 
-window.refreshWeatherIntelligence = async function(){
+window.refreshWeatherIntelligence = async function(force = false){
   const btn = $('wiRefreshBtn'); if(btn) btn.disabled = true;
   wiSet('wiStatus', 'Отримання актуального прогнозу…');
   try {
@@ -3720,9 +3832,29 @@ window.refreshWeatherIntelligence = async function(){
       forecast_days: '2',
       wind_speed_unit: 'ms', timezone: 'auto'
     });
-    const response = await fetchWithTimeout('https://api.open-meteo.com/v1/forecast?' + params.toString(), 9000);
-    if(!response.ok) throw new Error('HTTP ' + response.status);
-    const data = await response.json(), cur = data.current || {}, hr = data.hourly || {};
+    const key = Number(c.lat).toFixed(2) + ',' + Number(c.lon).toFixed(2);
+    let data = null, note = '';
+    if(force !== true && wiLast && wiLast.key === key && wiLast.src === 'om' && Date.now() - wiLast.ts < 5 * 60 * 1000) data = wiLast.data;
+    if(!data){
+      try {
+        const response = await wxFetch('https://api.open-meteo.com/v1/forecast?' + params.toString(), 9000);
+        if(!response.ok) throw new Error('HTTP ' + response.status);
+        data = await response.json();
+        wiLast = { key, ts: Date.now(), data, src: 'om', lat: Number(c.lat), lon: Number(c.lon) };
+      } catch (err) {
+        if(wiLast && wiLast.key === key && wiLast.src === 'om'){
+          data = wiLast.data;
+          note = ` Показано збережений прогноз від ${new Date(wiLast.ts).toLocaleTimeString('uk-UA', { hour: '2-digit', minute: '2-digit' })} (${err.message}).`;
+        } else {
+          try {
+            data = await fetchMetNo(c.lat, c.lon);
+            wiLast = { key, ts: Date.now(), data, src: 'met', lat: Number(c.lat), lon: Number(c.lon) };
+            note = ` Резервне джерело MET Norway, погодинної видимості немає (${err.message}).`;
+          } catch { throw err; }
+        }
+      }
+    }
+    const cur = data.current || {}, hr = data.hourly || {};
     const temp = Number(cur.temperature_2m), rh = Number(cur.relative_humidity_2m);
     const cloud = Number(cur.cloud_cover), wind = Number(cur.wind_speed_10m), gust = Number(cur.wind_gusts_10m);
     const pressureHpa = Number(cur.pressure_msl);
@@ -3758,7 +3890,7 @@ window.refreshWeatherIntelligence = async function(){
     const updated = cur.time ? new Date(cur.time) : new Date();
     wiSet('wiTimestamp', `Час модельних даних: ${updated.toLocaleString('uk-UA')} · ${Number(c.lat).toFixed(4)}, ${Number(c.lon).toFixed(4)} · Open-Meteo`);
     wiSet('wiFreshness', 'Оновлено ' + new Date().toLocaleTimeString('uk-UA', {hour:'2-digit', minute:'2-digit'}));
-    wiSet('wiStatus', 'Прогноз завантажено.');
+    wiSet('wiStatus', 'Прогноз завантажено.' + note);
 
     latestWeatherIntel = {
       tempC: Number.isFinite(temp) ? temp : null,
@@ -3780,7 +3912,7 @@ window.addEventListener('load', () => {
   renderSearchHistory();
   renderCoordHistory();
 
-  $('wiRefreshBtn')?.addEventListener('click', window.refreshWeatherIntelligence);
+  $('wiRefreshBtn')?.addEventListener('click', () => window.refreshWeatherIntelligence(true));
 
   // Перемикач горизонту видимості: 3 / 6 / 12 / 24 год
   document.querySelectorAll('[data-vis-hours]').forEach(btn => {
