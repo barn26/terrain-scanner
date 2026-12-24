@@ -269,7 +269,7 @@ footer{text-align:center;color:var(--muted);font-size:11px;padding:18px 4px;line
 <header>
   <div style="display:flex;align-items:baseline;justify-content:space-between;gap:8px;flex-wrap:wrap">
     <h1>◉ TERRAIN SCANNER PRO</h1>
-    <button type="button" id="verBtn" class="ver-chip" title="Натисніть, щоб переглянути історію версій">v2.50 · 24.12.2026</button>
+    <button type="button" id="verBtn" class="ver-chip" title="Натисніть, щоб переглянути історію версій">v2.51 · 24.12.2026</button>
   </div>
   <div class="sub">Viewshed + 60% Френель · 360° · Пошук НП · Гібрид (вулиці + супутник) · Вітер, опади, туман, видимість для польоту</div>
 </header>
@@ -539,7 +539,9 @@ footer{text-align:center;color:var(--muted);font-size:11px;padding:18px 4px;line
     <div class="canvas-wrap" id="profWrap">
       <div class="k" style="margin-bottom:4px;display:flex;align-items:center;gap:8px;flex-wrap:wrap">
         <span>Профіль рельєфу: <span class="badge" id="profModeBadge">360° Азимут</span> <span class="badge" id="azBadge">0° (Пн)</span></span>
-        <button type="button" class="small-btn" id="profFullBtn" style="margin-left:auto">⛶ На весь екран</button>
+        <label class="k" style="display:inline-flex;align-items:center;gap:5px;margin-left:auto">Лінії кожні
+          <input id="profKmStep" type="number" min="0" max="50" step="0.5" value="1" inputmode="decimal" style="width:62px;padding:6px 8px;font-size:13px"> км</label>
+        <button type="button" class="small-btn" id="profFullBtn">⛶ На весь екран</button>
       </div>
       <div class="az-controls" id="azControlsRow">
         <div class="az-slider-wrap">
@@ -561,7 +563,7 @@ footer{text-align:center;color:var(--muted);font-size:11px;padding:18px 4px;line
         <span><i class="dot" style="background:#5be37d"></i>LOS відкритий</span>
         <span><i class="dot" style="background:#ff6b6b"></i>LOS перекритий</span>
         <span><i class="dot" style="background:#f3c969"></i>Межа зони Френеля</span>
-        <span>Тонкі лінії: ▲ найвища · ▼ найнижча · ⛔ перекриття — торкніться, щоб перейти на карту</span>
+        <span>Тонкі лінії: ▲ найвища · ▼ найнижча · ⛔ перекриття · через кожні N км (0 = вимкнути) — торкніться, щоб перейти на карту</span>
       </div>
       <div id="pickInfo" class="pick-info dark-panel hidden"></div>
     </div>
@@ -2810,6 +2812,11 @@ function drawPolar360(sectors, activeAz = currentAzimuth){
 
 let profFull = false, lastProfileHighlight = -1;
 
+function getProfKmStep(){
+  const v = parseFloat(($('profKmStep') && $('profKmStep').value || '').replace(',', '.'));
+  return Number.isFinite(v) ? Math.min(50, Math.max(0, v)) : 1;
+}
+
 function profileKeyMarks(samples){
   const n = samples.length;
   if(n < 3) return [];
@@ -2914,8 +2921,35 @@ function renderProfileCanvas(profData, highlightIdx = -1){
     ctx.fillStyle = col; ctx.beginPath(); ctx.arc(x, toY(s.z), 3, 0, Math.PI * 2); ctx.fill();
     ctx.font = 'bold 10px system-ui, sans-serif'; ctx.textAlign = 'center';
     ctx.fillText(`${m.kind === 'block' ? '⛔' : (m.kind === 'hi' ? '▲' : '▼')} ${Math.round(s.z)} м`, Math.min(w - 26, Math.max(26, x)), ly);
-    canvas._marks.push({ x, idx: m.idx, kind: m.kind });
+    canvas._marks.push({ x, idx: m.idx, kind: m.kind, lat: s.lat, lon: s.lon, z: s.z });
   });
+
+  // позначки через кожні N км (крок задає користувач)
+  const stepKm = getProfKmStep();
+  if(stepKm > 0 && profData.maxDist > 0){
+    const step = stepKm * 1000;
+    let lastLineX = -999, lastLabelX = -999;
+    for(let d = step, cnt = 0; d < profData.maxDist - step * 0.15 && cnt < 200; d += step, cnt++){
+      const i = samples.findIndex(q => q.dist >= d);
+      if(i <= 0) continue;
+      const a = samples[i - 1], b = samples[i];
+      const f = (d - a.dist) / Math.max(1e-6, b.dist - a.dist);
+      const x = toX(i - 1 + f);
+      if(canvas._marks.some(m => Math.abs(m.x - x) < 12) || x - lastLineX < 8) continue;
+      const z = a.z + (b.z - a.z) * f, lat = a.lat + (b.lat - a.lat) * f, lon = a.lon + (b.lon - a.lon) * f;
+      ctx.save();
+      ctx.globalAlpha = 0.28; ctx.strokeStyle = '#9fb3d1'; ctx.lineWidth = 1; ctx.setLineDash([2, 4]);
+      ctx.beginPath(); ctx.moveTo(x, pad); ctx.lineTo(x, h - pad); ctx.stroke();
+      ctx.restore();
+      lastLineX = x;
+      if(x - lastLabelX >= 64){
+        ctx.fillStyle = '#c3d1e6'; ctx.font = '9px system-ui, sans-serif'; ctx.textAlign = 'center';
+        ctx.fillText(`${+(d / 1000).toFixed(2)} км · ${Math.round(z)} м`, Math.min(w - 32, Math.max(32, x)), h - pad - 5);
+        lastLabelX = x;
+      }
+      canvas._marks.push({ x, idx: f < 0.5 ? i - 1 : i, kind: 'km', lat, lon, z, km: +(d / 1000).toFixed(2) });
+    }
+  }
 
   if(highlightIdx >= 0 && highlightIdx < n){
     const s = samples[highlightIdx], hx = toX(highlightIdx), hy = toY(s.z);
@@ -3032,11 +3066,10 @@ function handleProfilePointer(clientX){
 
 function goToProfileMark(m){
   if(!activeProfileData) return;
-  const s = activeProfileData.samples[m.idx];
   if(profFull) setProfileFullscreen(false);
-  const label = m.kind === 'block' ? 'Перекриття LOS' : (m.kind === 'hi' ? 'Найвища точка' : 'Найнижча точка');
-  inspectPointAt(s.lat, s.lon, s.z, `${label} · ${Math.round(s.z)} м`, m.idx);
-  if(map) map.setView([s.lat, s.lon], Math.max(map.getZoom(), 15), { animate: true });
+  const label = m.kind === 'block' ? 'Перекриття LOS' : (m.kind === 'hi' ? 'Найвища точка' : (m.kind === 'lo' ? 'Найнижча точка' : `Позначка ${m.km} км`));
+  inspectPointAt(m.lat, m.lon, m.z, `${label} · ${Math.round(m.z)} м`, m.idx);
+  if(map) map.setView([m.lat, m.lon], Math.max(map.getZoom(), 15), { animate: true });
   $('map').scrollIntoView({ behavior: 'smooth', block: 'center' });
 }
 
@@ -3044,10 +3077,15 @@ $('profile').addEventListener('click', e => {
   const c = $('profile'), rect = c.getBoundingClientRect();
   const x = (e.clientX - rect.left) * ((c.width / (c._dpr || 1)) / rect.width);
   let best = null;
-  (c._marks || []).forEach(m => { const d = Math.abs(m.x - x); if(d <= 14 && (!best || d < best.d)) best = { m, d }; });
+  (c._marks || []).forEach(m => { const d = Math.abs(m.x - x) - (m.kind === 'km' ? 0 : 4); if(Math.abs(m.x - x) <= 14 && (!best || d < best.d)) best = { m, d }; });
   if(best) goToProfileMark(best.m); else handleProfilePointer(e.clientX);
 });
 $('profFullBtn').addEventListener('click', () => setProfileFullscreen(!profFull));
+try { const sv = localStorage.getItem('profKmStep'); if(sv !== null) $('profKmStep').value = sv; } catch {}
+$('profKmStep').addEventListener('input', () => {
+  try { localStorage.setItem('profKmStep', $('profKmStep').value); } catch {}
+  if(activeProfileData) renderProfileCanvas(activeProfileData, lastProfileHighlight);
+});
 window.addEventListener('resize', () => { if(profFull){ fitProfileCanvas(); if(activeProfileData) renderProfileCanvas(activeProfileData, lastProfileHighlight); } });
 document.addEventListener('keydown', e => { if(e.key === 'Escape' && profFull) setProfileFullscreen(false); });
 $('profile').addEventListener('pointermove', e => { if(e.buttons === 1 || e.pointerType === 'touch') handleProfilePointer(e.clientX); });
