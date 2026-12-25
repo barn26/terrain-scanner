@@ -269,7 +269,7 @@ footer{text-align:center;color:var(--muted);font-size:11px;padding:18px 4px;line
 <header>
   <div style="display:flex;align-items:baseline;justify-content:space-between;gap:8px;flex-wrap:wrap">
     <h1>◉ TERRAIN SCANNER PRO</h1>
-    <button type="button" id="verBtn" class="ver-chip" title="Поточна версія v2.55 · 24.12.2026">Історія версій TERRAIN SCANNER PRO</button>
+    <button type="button" id="verBtn" class="ver-chip" title="Поточна версія v2.56 · 24.12.2026">Історія версій TERRAIN SCANNER PRO</button>
   </div>
   <div class="sub">Viewshed + 60% Френель · 360° · Пошук НП · Гібрид (вулиці + супутник) · Вітер, опади, туман, видимість для польоту</div>
 </header>
@@ -481,6 +481,7 @@ footer{text-align:center;color:var(--muted);font-size:11px;padding:18px 4px;line
       </div>
     </div>
     <div id="wiLightBox" class="note" style="margin:8px 0;line-height:1.6;font-size:12.5px">Світло: натисніть «ОНОВИТИ ПОГОДУ».</div>
+    <div id="wiVisSummary" class="note" style="margin:6px 0;line-height:1.6;font-size:12.5px"></div>
     <div class="vis-table-wrap">
       <table class="vis-table" aria-label="Погодинний прогноз видимості для польоту">
         <thead>
@@ -489,7 +490,7 @@ footer{text-align:center;color:var(--muted);font-size:11px;padding:18px 4px;line
             <th>Світло</th>
             <th>Видимість</th>
             <th>Статус для польоту</th>
-            <th>Тенденція</th>
+            <th>Тенденція (далі)</th>
             <th>Умови / туман</th>
           </tr>
         </thead>
@@ -586,14 +587,25 @@ footer{text-align:center;color:var(--muted);font-size:11px;padding:18px 4px;line
       <h3 id="verModalTitle">Історія версій TERRAIN SCANNER PRO</h3>
       <button type="button" id="verCloseBtn" class="ver-close-btn">✕ Закрити</button>
     </div>
-    <div style="font-size:12px;margin:6px 0 10px;color:var(--muted)">Ви використовуєте: <b id="verCurrent" style="color:var(--accent)">v2.55 · 24.12.2026</b></div>
+    <div style="font-size:12px;margin:6px 0 10px;color:var(--muted)">Ви використовуєте: <b id="verCurrent" style="color:var(--accent)">v2.56 · 24.12.2026</b></div>
     <div style="display:flex;gap:8px;flex-wrap:wrap;margin-bottom:10px">
       <button type="button" class="small-btn" id="verCheckBtn">🔄 Перевірити оновлення</button>
       <button type="button" class="small-btn" id="verForceBtn">🧹 Оновити примусово (очистити кеш)</button>
     </div>
     <div class="ver-entry" style="border-color:rgba(69,198,176,.5)">
       <div class="ver-entry-top">
-        <span class="ver-entry-title">v2.55 <span class="badge ok">поточна</span></span>
+        <span class="ver-entry-title">v2.56 <span class="badge ok">поточна</span></span>
+        <span class="ver-entry-date">24.12.2026</span>
+      </div>
+      <ul>
+        <li><b>Видимість для польоту стала точнішою</b>: враховуються туман, мряка, дощ, сніг, інтенсивність опадів, вологість і точка роси (димка, ризик туману), низькі хмари відносно висоти польоту.</li>
+        <li>Статус: добра / помірна / погана видимість; тенденція: <b>видимість покращується / погіршується</b> (за наступні години); підсумок «зараз і коли зміниться».</li>
+        <li>Вікно точки (А) використовує ту саму оцінку видимості.</li>
+      </ul>
+    </div>
+    <div class="ver-entry">
+      <div class="ver-entry-top">
+        <span class="ver-entry-title">v2.55</span>
         <span class="ver-entry-date">24.12.2026</span>
       </div>
       <ul>
@@ -825,8 +837,8 @@ function getUavHeight(){
   return (Number.isFinite(v) && v >= 0) ? v : 50;
 }
 
-const APP_VERSION = 'v2.55';
-const APP_STAMP = 'v2.55 · 24.12.2026';
+const APP_VERSION = 'v2.56';
+const APP_STAMP = 'v2.56 · 24.12.2026';
 
 async function hardReload(){
   try { const regs = await navigator.serviceWorker.getRegistrations(); await Promise.all(regs.map(r => r.unregister())); } catch {}
@@ -1411,6 +1423,7 @@ function metToOpenMeteoShape(j){
     wind_direction_10m: rows.map(r => n(det(r).wind_from_direction)),
     wind_gusts_10m: rows.map(r => n(det(r).wind_speed_of_gust)),
     visibility: rows.map(() => NaN),
+    cloud_cover_low: rows.map(r => n(r.data && r.data.instant && r.data.instant.details && r.data.instant.details.cloud_area_fraction_low)),
     weather_code: rows.map(r => metWmo(n1(r).summary && n1(r).summary.symbol_code, n(det(r).fog_area_fraction))),
     precipitation: rows.map(r => { const p = n(n1(r).details && n1(r).details.precipitation_amount); return Number.isFinite(p) ? p : 0; })
   };
@@ -1690,9 +1703,11 @@ async function getWeatherAtHeight(lat, lon, heightM, forceRefresh = false, baseE
   const gustsVal = chosenSingle ? chosenSingle.gusts10 : bundle.gusts10;
   const wind10Val = chosenSingle ? chosenSingle.wind10 : bundle.wind10;
 
-  const singleFog = isFogWmo(wmoVal) || (typeof visVal === 'number' && visVal > 0 && visVal < 1000);
+  const eff = effectiveVisibility({ visM: visVal, wmo: wmoVal, precip: precipVal, temp: tempVal, rh: rhVal, spread: spreadVal, wind: wind10Val, cloudLow: null });
+  const visEff = eff.v;
+  const singleFog = isFogWmo(wmoVal) || (typeof visEff === 'number' && visEff > 0 && visEff < 1000);
   const ensembleFog = !!bundle.anyFogWmo || (typeof bundle.visibilityM === 'number' && bundle.visibilityM > 0 && bundle.visibilityM < 1000);
-  const modelFog = (chosenSingle ? singleFog : ensembleFog) || isFogWmo(bundle.ref?.wmo) || (visVal !== null && visVal < 1000);
+  const modelFog = (chosenSingle ? singleFog : ensembleFog) || isFogWmo(bundle.ref?.wmo) || (visEff !== null && visEff < 1000);
   let isFog = modelFog;
   if(manualFogOverride === 'fog') isFog = true;
   if(manualFogOverride === 'clear') isFog = false;
@@ -1719,8 +1734,9 @@ async function getWeatherAtHeight(lat, lon, heightM, forceRefresh = false, baseE
     precipLabel: decodePrecipType(wmoVal, precipVal),
     isFog,
     cloudBase,
-    visibilityM: visVal,
-    visibilityMinM: visVal,
+    visibilityM: visEff,
+    visibilityMinM: visEff,
+    visReasons: eff.reasons,
     tempC: (typeof tempVal === 'number' && Number.isFinite(tempVal)) ? tempVal : null,
     dewC: (typeof dewVal === 'number' && Number.isFinite(dewVal)) ? dewVal : null,
     spreadC: spreadVal,
@@ -3669,15 +3685,56 @@ function initChecks(){
 }
 
 // === РЕНДЕРИНГ ТАБЛИЦІ ВИДИМОСТІ ПОГОДИННО (3, 6, 12, 24 ГОД) ===
-function classifyFlightVisibility(visM, wmo, precipMm){
-  const isFog = isFogWmo(wmo);
-  if(isFog || (Number.isFinite(visM) && visM < 1500)){
+// ===== Видимість для польоту: модель + туман, опади, вологість, низькі хмари =====
+const VIS_CAP_BY_WMO = { 45: 800, 48: 700, 51: 4000, 53: 3000, 55: 2000, 56: 2000, 57: 1500, 61: 8000, 63: 5000, 65: 3000,
+  66: 3000, 67: 2000, 71: 5000, 73: 2500, 75: 1000, 77: 3000, 80: 6000, 81: 4000, 82: 2000, 85: 3000, 86: 1000, 95: 4000, 96: 3500, 99: 3000 };
+const WMO_TEXT = { 45: 'туман', 48: 'паморозний туман', 51: 'слабка мряка', 53: 'мряка', 55: 'сильна мряка', 56: 'крижана мряка', 57: 'сильна крижана мряка',
+  61: 'слабкий дощ', 63: 'дощ', 65: 'сильний дощ', 66: 'крижаний дощ', 67: 'сильний крижаний дощ', 71: 'слабкий сніг', 73: 'сніг', 75: 'сильний сніг',
+  77: 'снігові зерна', 80: 'злива', 81: 'сильна злива', 82: 'дуже сильна злива', 85: 'снігопад', 86: 'сильний снігопад', 95: 'гроза', 96: 'гроза з градом', 99: 'сильна гроза з градом' };
+
+function effectiveVisibility(inp){
+  const caps = [];
+  const add = (v, why) => caps.push({ v, why });
+  const { visM, wmo, precip, temp, rh, spread, wind, cloudLow } = inp;
+  const wmoText = !!WMO_TEXT[wmo] && wmo >= 51;
+  if(VIS_CAP_BY_WMO[wmo]) add(VIS_CAP_BY_WMO[wmo], WMO_TEXT[wmo]);
+  if(Number.isFinite(precip)){
+    if(precip >= 4) add(2000, wmoText ? null : 'сильні опади');
+    else if(precip >= 1.5) add(3500, wmoText ? null : 'помірні опади');
+    else if(precip >= 0.5) add(6000, wmoText ? null : 'опади');
+    else if(precip >= 0.1) add(9000, wmoText ? null : 'слабкі опади');
+  }
+  if(Number.isFinite(spread) && Number.isFinite(rh)){
+    const k = (Number.isFinite(wind) && wind >= 5) ? 1.6 : 1;   // вітер розганяє туман
+    if(spread <= 0.5 && rh >= 97) add(600 * k, 'ймовірний туман (точка роси)');
+    else if(spread <= 1 && rh >= 95) add(1500 * k, 'ризик туману');
+    else if(spread <= 2 && rh >= 92) add(4000 * k, 'димка (висока вологість)');
+    else if(rh >= 90) add(8000 * k, 'легка димка');
+  }
+  const base = Number.isFinite(spread) ? Math.max(0, Math.round(125 * spread)) : null;   // м над землею
+  if(base !== null && Number.isFinite(cloudLow) && cloudLow >= 60 && base < 100) add(3000, 'низька хмарність');
+  const model = (Number.isFinite(visM) && visM > 0) ? visM : null;
+  const capMin = caps.length ? Math.min(...caps.map(c => c.v)) : null;
+  let v = null;
+  if(model !== null) v = capMin !== null ? Math.min(model, capMin) : model;
+  else if(capMin !== null) v = capMin;
+  const reasons = caps.filter(c => c.why && (model === null || c.v <= model)).sort((a, b) => a.v - b.v).map(c => c.why);
+  const uniq = [...new Set(reasons)];
+  if(model !== null && model < 5000 && !uniq.some(r => /туман|димка/.test(r))) uniq.unshift(model < 1000 ? 'туман (за моделлю)' : 'димка (за моделлю)');
+  return { v, model, estimated: model === null && capMin !== null, reasons: uniq, cloudBase: base, cloudLow: Number.isFinite(cloudLow) ? cloudLow : null };
+}
+
+function classifyFlightVisibility(v, wmo, precipMm, ex = {}){
+  const flightH = Number.isFinite(ex.flightH) ? ex.flightH : getUavHeight();
+  const cloudPresent = Number.isFinite(ex.cloudBase) && (ex.cloudLow !== null && ex.cloudLow !== undefined ? ex.cloudLow >= 50 : (Number.isFinite(ex.rh) && ex.rh >= 93));
+  if(isFogWmo(wmo) || (Number.isFinite(v) && v < 1500) || (cloudPresent && ex.cloudBase <= flightH)){
     return { cls: 'bad', label: 'Погана видимість' };
   }
-  if((Number.isFinite(visM) && visM < 5000) || (Number.isFinite(precipMm) && precipMm >= 0.5)){
-    return { cls: 'warn', label: 'Обмежена / помірна' };
+  if((Number.isFinite(v) && v < 5000) || (Number.isFinite(precipMm) && precipMm >= 0.5) || (cloudPresent && ex.cloudBase <= flightH + 50)){
+    return { cls: 'warn', label: 'Помірна видимість' };
   }
-  return { cls: 'good', label: 'Добра видимість' };
+  if(!Number.isFinite(v)) return { cls: 'warn', label: 'Немає даних про видимість' };
+  return { cls: 'good', label: ex.estimated ? 'Добра видимість (оцінка)' : 'Добра видимість' };
 }
 
 // ===== СВІТЛО ВІДНОСНО ТОЧКИ А (положення сонця, без інтернету) =====
@@ -3766,54 +3823,91 @@ function lightCellHtml(ts){
   return st === 'day' ? '☀️ день' : st === 'twi' ? '🌆 сутінки' : '🌙 ніч';
 }
 
+function visText(v){
+  return Number.isFinite(v) ? (v >= 1000 ? `${fmt(v / 1000, 1)} км` : `${fmt(v, 0)} м`) : 'н/д';
+}
+
+function assessVisRow(row){
+  const spread = (Number.isFinite(row.temp) && Number.isFinite(row.dew)) ? row.temp - row.dew : NaN;
+  const eff = effectiveVisibility({ visM: row.visM, wmo: row.wmo, precip: row.precip, temp: row.temp, rh: row.rh, spread, wind: row.wind, cloudLow: row.cloudLow });
+  const status = classifyFlightVisibility(eff.v, row.wmo, row.precip, { cloudBase: eff.cloudBase, cloudLow: eff.cloudLow, rh: row.rh, estimated: eff.estimated });
+  return { eff, status, rank: status.cls === 'bad' ? 2 : (status.cls === 'warn' ? 1 : 0) };
+}
+
 function renderHourlyVisibilityTable(){
-  const tbody = $('wiVisTableBody');
+  const tbody = $('wiVisTableBody'), sum = $('wiVisSummary');
   if(!tbody) return;
   if(!Array.isArray(wiHourlyVisibilityRows) || !wiHourlyVisibilityRows.length){
     tbody.innerHTML = '<tr><td colspan="6" style="color:var(--muted);text-align:center;padding:12px">Немає погодинних даних. Натисніть «ОНОВИТИ ПОГОДУ».</td></tr>';
+    if(sum) sum.innerHTML = '';
     return;
   }
 
-  const slice = wiHourlyVisibilityRows.slice(0, wiSelectedVisHours);
-  tbody.innerHTML = slice.map((row, idx) => {
-    const prev = idx > 0 ? slice[idx - 1].visM : row.visM;
-    const visText = Number.isFinite(row.visM)
-      ? (row.visM >= 1000 ? `${fmt(row.visM / 1000, 1)} км` : `${fmt(row.visM, 0)} м`)
-      : 'н/д';
+  const all = wiHourlyVisibilityRows.map(r => ({ r, a: assessVisRow(r) }));
+  const slice = all.slice(0, wiSelectedVisHours);
 
-    const status = classifyFlightVisibility(row.visM, row.wmo, row.precip);
-    let trendHtml = '<span class="vis-trend flat">→ стабільно</span>';
-    if(idx > 0 && Number.isFinite(row.visM) && Number.isFinite(prev)){
-      const diff = row.visM - prev;
-      if(diff <= -400 || (row.visM < 5000 && diff <= -150)){
-        trendHtml = '<span class="vis-trend down">↘ погіршується</span>';
-      } else if(diff >= 400 || (prev < 5000 && diff >= 150)){
-        trendHtml = '<span class="vis-trend up">↗ покращується</span>';
-      }
+  // тенденція: що буде з видимістю в наступні години (для останніх рядків — порівняння з попередньою)
+  const trendOf = i => {
+    const cur = all[i].a, v0 = cur.eff.v;
+    const nx = [all[i + 1], all[i + 2]].filter(Boolean).map(x => x.a);
+    const flat = '<span class="vis-trend flat">→ без змін</span>';
+    const up = '<span class="vis-trend up">↗ видимість покращується</span>';
+    const down = '<span class="vis-trend down">↘ видимість погіршується</span>';
+    if(!Number.isFinite(v0)) return flat;
+    let ref, rank;
+    if(nx.length && Number.isFinite(nx[0].eff.v)){
+      const v1 = nx[0].eff.v, v2 = nx[1] && Number.isFinite(nx[1].eff.v) ? nx[1].eff.v : v1;
+      ref = nx[1] ? 0.6 * v1 + 0.4 * v2 : v1; rank = Math.max(nx[0].rank, nx[1] ? nx[1].rank : 0);
+      if(nx[0].rank > cur.rank) return down;
+      if(nx[0].rank < cur.rank) return up;
+      if(v0 - ref >= 300 && ref <= v0 * 0.74) return down;
+      if(ref - v0 >= 300 && ref >= v0 * 1.35) return up;
+      return flat;
     }
-
-    const condParts = [];
-    if(isFogWmo(row.wmo)) condParts.push('🌫 туман');
-    else if(Number.isFinite(row.visM) && row.visM < 3000) condParts.push('димка');
-    if(Number.isFinite(row.precip) && row.precip > 0.05){
-      condParts.push(`${decodePrecipType(row.wmo, row.precip)} (${fmt(row.precip, 1)} мм)`);
-    } else if(!condParts.length){
-      condParts.push('без опадів');
+    if(i > 0 && Number.isFinite(all[i - 1].a.eff.v)){
+      const p = all[i - 1].a;
+      if(cur.rank > p.rank || (p.eff.v - v0 >= 300 && v0 <= p.eff.v * 0.74)) return down;
+      if(cur.rank < p.rank || (v0 - p.eff.v >= 300 && v0 >= p.eff.v * 1.35)) return up;
     }
+    return flat;
+  };
 
+  tbody.innerHTML = slice.map(({ r: row, a }, idx) => {
+    const e = a.eff;
+    const shown = Number.isFinite(e.v) ? ((e.estimated ? '≈ ' : '') + visText(e.v)) : 'н/д';
+    const modelNote = (Number.isFinite(e.model) && Number.isFinite(e.v) && e.v < e.model * 0.8)
+      ? `<div style="font-size:10px;color:var(--muted);font-weight:400">модель: ${visText(e.model)}</div>` : '';
+    const parts = [...e.reasons];
+    if(Number.isFinite(row.precip) && row.precip > 0.05 && !parts.some(p => /дощ|мряка|сніг|злива|гроза|опади/.test(p))) parts.push(`${decodePrecipType(row.wmo, row.precip).toLowerCase()}`);
+    if(Number.isFinite(row.precip) && row.precip > 0.05) parts.push(`${fmt(row.precip, 1)} мм/год`);
+    if(Number.isFinite(e.cloudBase) && e.cloudBase < 400 && (e.cloudLow === null ? row.rh >= 93 : e.cloudLow >= 50)) parts.push(`хмари ~${fmt(e.cloudBase, 0)} м`);
+    if(Number.isFinite(row.rh) && row.rh >= 85) parts.push(`вологість ${fmt(row.rh, 0)}%`);
+    if(!parts.length) parts.push('без опадів, ясно');
     const timeLabel = String(row.time || '').slice(11, 16);
-
     return `
       <tr>
         <td><b>${escapeAttr(timeLabel)}</b></td>
         <td style="white-space:nowrap">${lightCellHtml(row.ts)}</td>
-        <td><b>${escapeAttr(visText)}</b></td>
-        <td><span class="vis-pill ${status.cls}">${escapeAttr(status.label)}</span></td>
-        <td>${trendHtml}</td>
-        <td style="color:var(--muted)">${escapeAttr(condParts.join(' · '))}</td>
+        <td><b>${escapeAttr(shown)}</b>${modelNote}</td>
+        <td><span class="vis-pill ${a.status.cls}">${escapeAttr(a.status.label)}</span></td>
+        <td>${trendOf(idx)}</td>
+        <td style="color:var(--muted)">${escapeAttr(parts.slice(0, 4).join(' · '))}</td>
       </tr>
     `;
   }).join('');
+
+  // підсумок: що зараз і коли зміниться
+  if(sum){
+    const now = slice[0], nowA = now.a;
+    const nowText = `${Number.isFinite(nowA.eff.v) ? visText(nowA.eff.v) : 'н/д'}${nowA.eff.reasons[0] ? ', ' + nowA.eff.reasons[0] : ''}`;
+    const change = slice.find((x, i) => i > 0 && x.a.status.cls !== nowA.status.cls);
+    let tail = `Протягом ${slice.length} год істотних змін не очікується.`;
+    if(change){
+      const better = change.a.rank < nowA.rank;
+      tail = `${better ? '↗ Покращення' : '↘ Погіршення'} очікується о <b>${escapeAttr(String(change.r.time).slice(11, 16))}</b>: ${change.a.status.label.toLowerCase()} (${Number.isFinite(change.a.eff.v) ? visText(change.a.eff.v) : 'н/д'}${change.a.eff.reasons[0] ? ', ' + change.a.eff.reasons[0] : ''}).`;
+    }
+    sum.innerHTML = `🔭 Зараз для польоту: <b>${nowA.status.label.toLowerCase()}</b> (${escapeAttr(nowText)}). ${tail}`;
+  }
 }
 
 // WEATHER INTELLIGENCE PRO (глобальна функція для автовиклику)
@@ -3828,7 +3922,7 @@ window.refreshWeatherIntelligence = async function(force = false){
     const params = new URLSearchParams({
       latitude: Number(c.lat).toFixed(4), longitude: Number(c.lon).toFixed(4),
       current: 'temperature_2m,relative_humidity_2m,dew_point_2m,precipitation,weather_code,cloud_cover,pressure_msl,visibility,wind_speed_10m,wind_direction_10m,wind_gusts_10m',
-      hourly: 'visibility,weather_code,precipitation',
+      hourly: 'visibility,weather_code,precipitation,temperature_2m,relative_humidity_2m,dew_point_2m,cloud_cover_low,wind_speed_10m',
       forecast_days: '2',
       wind_speed_unit: 'ms', timezone: 'auto'
     });
@@ -3880,7 +3974,12 @@ window.refreshWeatherIntelligence = async function(force = false){
         ts: Date.parse(times[i] + 'Z') - (Number(data.utc_offset_seconds) || 0) * 1000,
         visM: Number.isFinite(Number(visArr[i])) ? Number(visArr[i]) : NaN,
         wmo: Number.isFinite(Number(wmoArr[i])) ? Number(wmoArr[i]) : 0,
-        precip: Number.isFinite(Number(precArr[i])) ? Number(precArr[i]) : 0
+        precip: Number.isFinite(Number(precArr[i])) ? Number(precArr[i]) : 0,
+        temp: Number(hr.temperature_2m && hr.temperature_2m[i]),
+        rh: Number(hr.relative_humidity_2m && hr.relative_humidity_2m[i]),
+        dew: Number(hr.dew_point_2m && hr.dew_point_2m[i]),
+        cloudLow: Number(hr.cloud_cover_low && hr.cloud_cover_low[i]),
+        wind: Number(hr.wind_speed_10m && hr.wind_speed_10m[i])
       });
     }
     wiSun = { lat: Number(c.lat), lon: Number(c.lon), off: Number(data.utc_offset_seconds) || 0 };
