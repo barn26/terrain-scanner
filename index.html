@@ -269,7 +269,7 @@ footer{text-align:center;color:var(--muted);font-size:11px;padding:18px 4px;line
 <header>
   <div style="display:flex;align-items:baseline;justify-content:space-between;gap:8px;flex-wrap:wrap">
     <h1>◉ TERRAIN SCANNER PRO</h1>
-    <button type="button" id="verBtn" class="ver-chip" title="Поточна версія v2.59 · 24.12.2026">Історія версій TERRAIN SCANNER PRO</button>
+    <button type="button" id="verBtn" class="ver-chip" title="Поточна версія v2.60 · 24.12.2026">Історія версій TERRAIN SCANNER PRO</button>
   </div>
   <div class="sub">Viewshed + 60% Френель · 360° · Пошук НП · Гібрид (вулиці + супутник) · Вітер, опади, туман, видимість для польоту</div>
 </header>
@@ -529,6 +529,20 @@ footer{text-align:center;color:var(--muted);font-size:11px;padding:18px 4px;line
         </tbody>
       </table>
     </div>
+
+    <div id="wiWindLevels" class="hidden">
+      <div style="font-weight:700;margin:12px 0 4px">💨 Вітер за висотами (м/с)</div>
+      <div id="wiWindSummary" class="note" style="margin:4px 0;line-height:1.6;font-size:12.5px"></div>
+      <div class="vis-table-wrap">
+        <table class="vis-table" aria-label="Вітер за висотами">
+          <thead>
+            <tr><th>Час</th><th>10 м</th><th id="wiWindHeightTh">Ваша висота</th><th>80 м</th><th>120 м</th><th>180 м</th><th>Висота та зсув</th></tr>
+          </thead>
+          <tbody id="wiWindBody"></tbody>
+        </table>
+      </div>
+      <div style="font-size:11px;color:var(--muted);margin-top:4px">Кольори: <span style="color:#f3c969">жовтий — обережно</span>, <span style="color:#ff9b9b">червоний — понад ліміт</span> (за вашими лімітами дрона). Дані моделі; між рівнями вітер інтерполюється.</div>
+    </div>
   </div>
 </details>
 
@@ -617,14 +631,23 @@ footer{text-align:center;color:var(--muted);font-size:11px;padding:18px 4px;line
       <h3 id="verModalTitle">Історія версій TERRAIN SCANNER PRO</h3>
       <button type="button" id="verCloseBtn" class="ver-close-btn">✕ Закрити</button>
     </div>
-    <div style="font-size:12px;margin:6px 0 10px;color:var(--muted)">Ви використовуєте: <b id="verCurrent" style="color:var(--accent)">v2.59 · 24.12.2026</b></div>
+    <div style="font-size:12px;margin:6px 0 10px;color:var(--muted)">Ви використовуєте: <b id="verCurrent" style="color:var(--accent)">v2.60 · 24.12.2026</b></div>
     <div style="display:flex;gap:8px;flex-wrap:wrap;margin-bottom:10px">
       <button type="button" class="small-btn" id="verCheckBtn">🔄 Перевірити оновлення</button>
       <button type="button" class="small-btn" id="verForceBtn">🧹 Оновити примусово (очистити кеш)</button>
     </div>
     <div class="ver-entry" style="border-color:rgba(69,198,176,.5)">
       <div class="ver-entry-top">
-        <span class="ver-entry-title">v2.59 <span class="badge ok">поточна</span></span>
+        <span class="ver-entry-title">v2.60 <span class="badge ok">поточна</span></span>
+        <span class="ver-entry-date">24.12.2026</span>
+      </div>
+      <ul>
+        <li><b>Вітер за висотами</b>: таблиця вітру на 10, 80, 120, 180 м та на вашій висоті, підсвітка за лімітами дрона, зсув вітру, порада «безпечно до N м».</li>
+      </ul>
+    </div>
+    <div class="ver-entry">
+      <div class="ver-entry-top">
+        <span class="ver-entry-title">v2.59</span>
         <span class="ver-entry-date">24.12.2026</span>
       </div>
       <ul>
@@ -895,8 +918,8 @@ function getUavHeight(){
   return (Number.isFinite(v) && v >= 0) ? v : 50;
 }
 
-const APP_VERSION = 'v2.59';
-const APP_STAMP = 'v2.59 · 24.12.2026';
+const APP_VERSION = 'v2.60';
+const APP_STAMP = 'v2.60 · 24.12.2026';
 
 async function hardReload(){
   try { const regs = await navigator.serviceWorker.getRegistrations(); await Promise.all(regs.map(r => r.unregister())); } catch {}
@@ -4079,6 +4102,60 @@ function renderBatteryBox(){
   box.innerHTML = lines.join('');
 }
 
+// ===== Вітер за висотами =====
+function windSafeTo(row, limit){
+  // найбільша висота (крок 5 м) до якої вітер усюди нижчий за limit; 0 — навіть біля землі більше
+  let safe = 0;
+  for(let h = 10; h <= 180; h += 5){
+    const v = rowWindAt(row, h);
+    if(!Number.isFinite(v) || v >= limit) break;
+    safe = h;
+  }
+  return safe;
+}
+
+function renderWindLevels(){
+  const box = $('wiWindLevels'), body = $('wiWindBody'), sum = $('wiWindSummary');
+  if(!box || !body) return;
+  const rows = (Array.isArray(wiHourlyVisibilityRows) ? wiHourlyVisibilityRows : []).slice(0, wiSelectedVisHours);
+  const hasLevels = rows.some(r => Number.isFinite(r.w80) || Number.isFinite(r.w120) || Number.isFinite(r.w180));
+  if(!rows.length || !hasLevels){
+    box.classList.toggle('hidden', !rows.length);
+    if(rows.length){ body.innerHTML = ''; sum.innerHTML = 'Вітер на висотах недоступний (резервне джерело погоди має лише вітер біля землі).'; box.classList.remove('hidden'); }
+    return;
+  }
+  const L = droneLimits(), H = getUavHeight();
+  $('wiWindHeightTh').textContent = `Ваша ${fmt(H, 0)} м`;
+  const num = v => Number.isFinite(v) ? fmt(v, 1) : '—';
+  const cell = v => {
+    if(!Number.isFinite(v)) return '<td>—</td>';
+    const c = v >= L.windNoGo ? '#ff9b9b' : (v >= L.windWarn ? '#f3c969' : 'inherit');
+    return `<td style="color:${c};font-weight:${v >= L.windWarn ? 700 : 400}">${fmt(v, 1)}</td>`;
+  };
+  body.innerHTML = rows.map(r => {
+    const vh = rowWindAt(r, H), safe = windSafeTo(r, L.windWarn);
+    const top = Number.isFinite(r.w120) ? r.w120 : (Number.isFinite(r.w80) ? r.w80 : NaN);
+    const diff = Number.isFinite(top) && Number.isFinite(r.wind) ? top - r.wind : NaN;
+    const shear = Number.isFinite(diff) && diff >= 4 ? `<span style="color:#f3c969">⚠️ зсув +${fmt(diff, 1)}</span>` : (Number.isFinite(diff) ? `+${fmt(diff, 1)}` : '');
+    const safeTxt = safe >= 180 ? 'усі висоти' : (safe > 0 ? `безпечно до ≈ ${safe} м` : '<span style="color:#ff9b9b">навіть біля землі сильно</span>');
+    return `<tr><td><b>${escapeAttr(String(r.time).slice(11, 16))}</b></td>${cell(r.wind)}${cell(vh)}${cell(r.w80)}${cell(r.w120)}${cell(r.w180)}<td style="white-space:nowrap">${safeTxt} · ${shear}</td></tr>`;
+  }).join('');
+
+  // підсумок для поточної години
+  const r0 = rows[0], v0 = rowWindAt(r0, H), safe0 = windSafeTo(r0, L.windWarn);
+  const top0 = Number.isFinite(r0.w120) ? [120, r0.w120] : (Number.isFinite(r0.w80) ? [80, r0.w80] : null);
+  let t = `Зараз на ${fmt(H, 0)} м: <b>${num(v0)} м/с</b>`;
+  if(top0 && Number.isFinite(r0.wind)){
+    const d = top0[1] - r0.wind;
+    t += d >= 1.5 ? `; вище вітер сильніший: на ${top0[0]} м — ${num(top0[1])} м/с (+${fmt(d, 1)})` : `; на висотах вітер майже однаковий`;
+  }
+  if(v0 >= L.windNoGo) t += `. ⛔ На вашій висоті понад ліміт (${fmt(L.windNoGo, 0)} м/с)${safe0 > 0 ? `, нижче ≈ ${safe0} м вітер слабший` : ''}.`;
+  else if(v0 >= L.windWarn) t += `. ⚠️ Обережно${safe0 > 0 ? `: знизьтесь до ≈ ${safe0} м, там вітер нижчий за ${fmt(L.windWarn, 1)} м/с` : ''}.`;
+  else t += safe0 >= 180 ? '. ✅ Вітер у межах на всіх висотах.' : `. ✅ На вашій висоті в межах; вище ≈ ${safe0} м вітер уже сильніший.`;
+  sum.innerHTML = t;
+  box.classList.remove('hidden');
+}
+
 function visText(v){
   return Number.isFinite(v) ? (v >= 1000 ? `${fmt(v / 1000, 1)} км` : `${fmt(v, 0)} м`) : 'н/д';
 }
@@ -4098,6 +4175,7 @@ function renderHourlyVisibilityTable(){
     if(sum) sum.innerHTML = '';
     renderBestWindow();
     renderBatteryBox();
+    renderWindLevels();
     return;
   }
 
@@ -4156,6 +4234,7 @@ function renderHourlyVisibilityTable(){
 
   renderBestWindow();
   renderBatteryBox();
+  renderWindLevels();
 
   // підсумок: що зараз і коли зміниться
   if(sum){
