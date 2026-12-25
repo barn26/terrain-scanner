@@ -269,7 +269,7 @@ footer{text-align:center;color:var(--muted);font-size:11px;padding:18px 4px;line
 <header>
   <div style="display:flex;align-items:baseline;justify-content:space-between;gap:8px;flex-wrap:wrap">
     <h1>◉ TERRAIN SCANNER PRO</h1>
-    <button type="button" id="verBtn" class="ver-chip" title="Поточна версія v2.57 · 24.12.2026">Історія версій TERRAIN SCANNER PRO</button>
+    <button type="button" id="verBtn" class="ver-chip" title="Поточна версія v2.58 · 24.12.2026">Історія версій TERRAIN SCANNER PRO</button>
   </div>
   <div class="sub">Viewshed + 60% Френель · 360° · Пошук НП · Гібрид (вулиці + супутник) · Вітер, опади, туман, видимість для польоту</div>
 </header>
@@ -420,6 +420,32 @@ footer{text-align:center;color:var(--muted);font-size:11px;padding:18px 4px;line
     </div>
     <div id="wxModelHint" class="note" style="margin-top:6px">Активний: <b>ECMWF IFS (Європа)</b> — у попапах і панелях також видно всі моделі окремо.</div>
   </details>
+
+<!-- 04 / Ліміти дрона -->
+<details class="card card-collapse" id="limitsCard">
+  <summary><span>04 / Ліміти дрона (Matrice 4E)</span></summary>
+  <div class="note" style="margin:6px 0 10px;line-height:1.5">Задаються один раз. За цими числами рахуються вердикт у вікні точки, «Найкраще вікно для польоту» та статуси видимості.
+    <b>За документацією DJI (Matrice 4 series):</b> вітер до 12 м/с (зліт і посадка), робоча температура −10…+40 °C, захисту від вологи немає, самонагріву батареї немає.
+    Решта значень — орієнтовні (у документації не вказані), підлаштуйте під свій досвід.</div>
+  <div class="grid3">
+    <div><label for="limWindNoGo">Вітер: не літати від, м/с</label><input id="limWindNoGo" type="number" min="0" step="any" value="12"></div>
+    <div><label for="limWindWarn">Вітер: обережно від, м/с</label><input id="limWindWarn" type="number" min="0" step="any" value="8.5"></div>
+    <div><label for="limGustNoGo">Пориви: не літати від, м/с</label><input id="limGustNoGo" type="number" min="0" step="any" value="15"></div>
+    <div><label for="limGustWarn">Пориви: обережно від, м/с</label><input id="limGustWarn" type="number" min="0" step="any" value="10"></div>
+    <div><label for="limTempMin">Мін. температура, °C</label><input id="limTempMin" type="number" step="any" value="-10"></div>
+    <div><label for="limTempMax">Макс. температура, °C</label><input id="limTempMax" type="number" step="any" value="40"></div>
+    <div><label for="limPrecipMode">Опади</label>
+      <select id="limPrecipMode"><option value="forbid" selected>Заборонені (немає захисту)</option><option value="light">Слабкі допустимі</option></select></div>
+    <div><label for="limPrecipMax">Опади: ліміт, мм/год (якщо допустимі)</label><input id="limPrecipMax" type="number" min="0" step="any" value="1.5"></div>
+    <div><label for="limVisNoGo">Видимість: не літати до, м</label><input id="limVisNoGo" type="number" min="0" step="any" value="1500"></div>
+    <div><label for="limVisWarn">Видимість: обережно до, м</label><input id="limVisWarn" type="number" min="0" step="any" value="5000"></div>
+    <div><label for="limCloud">Запас до хмар, м</label><input id="limCloud" type="number" min="0" step="any" value="50"></div>
+  </div>
+  <div style="display:flex;gap:8px;flex-wrap:wrap;align-items:center;margin-top:10px">
+    <button type="button" class="small-btn" id="limResetBtn">↺ Значення за документацією DJI</button>
+    <span id="limStatus" style="font-size:12px;color:var(--muted)">Зберігається автоматично.</span>
+  </div>
+</details>
 
   <div class="auto-box hidden" style="margin-top:10px">
     <div style="font-size:13px;font-weight:700;color:var(--accent)">🔭 Видимість за орієнтирами (окремо від прогнозу)</div>
@@ -588,14 +614,23 @@ footer{text-align:center;color:var(--muted);font-size:11px;padding:18px 4px;line
       <h3 id="verModalTitle">Історія версій TERRAIN SCANNER PRO</h3>
       <button type="button" id="verCloseBtn" class="ver-close-btn">✕ Закрити</button>
     </div>
-    <div style="font-size:12px;margin:6px 0 10px;color:var(--muted)">Ви використовуєте: <b id="verCurrent" style="color:var(--accent)">v2.57 · 24.12.2026</b></div>
+    <div style="font-size:12px;margin:6px 0 10px;color:var(--muted)">Ви використовуєте: <b id="verCurrent" style="color:var(--accent)">v2.58 · 24.12.2026</b></div>
     <div style="display:flex;gap:8px;flex-wrap:wrap;margin-bottom:10px">
       <button type="button" class="small-btn" id="verCheckBtn">🔄 Перевірити оновлення</button>
       <button type="button" class="small-btn" id="verForceBtn">🧹 Оновити примусово (очистити кеш)</button>
     </div>
     <div class="ver-entry" style="border-color:rgba(69,198,176,.5)">
       <div class="ver-entry-top">
-        <span class="ver-entry-title">v2.57 <span class="badge ok">поточна</span></span>
+        <span class="ver-entry-title">v2.58 <span class="badge ok">поточна</span></span>
+        <span class="ver-entry-date">24.12.2026</span>
+      </div>
+      <ul>
+        <li><b>Ліміти дрона</b> (картка «04»): вітер, пориви, температура, опади, видимість, запас до хмар. За замовчуванням — за документацією DJI Matrice 4E (вітер 12 м/с, −10…+40 °C, захисту від вологи немає). Вердикт, вікно польоту й статуси видимості рахуються за цими лімітами.</li>
+      </ul>
+    </div>
+    <div class="ver-entry">
+      <div class="ver-entry-top">
+        <span class="ver-entry-title">v2.57</span>
         <span class="ver-entry-date">24.12.2026</span>
       </div>
       <ul>
@@ -847,8 +882,8 @@ function getUavHeight(){
   return (Number.isFinite(v) && v >= 0) ? v : 50;
 }
 
-const APP_VERSION = 'v2.57';
-const APP_STAMP = 'v2.57 · 24.12.2026';
+const APP_VERSION = 'v2.58';
+const APP_STAMP = 'v2.58 · 24.12.2026';
 
 async function hardReload(){
   try { const regs = await navigator.serviceWorker.getRegistrations(); await Promise.all(regs.map(r => r.unregister())); } catch {}
@@ -1802,35 +1837,75 @@ function buildModelBreakdownHtml(lat, lon, heightM){
   return `<details style="margin-top:4px;font-size:11px;color:#9eb0c8"><summary style="cursor:pointer;color:#45c6b0">Моделі (${bundle.results.length})</summary><div style="margin-top:3px;line-height:1.45">${items}</div></details>`;
 }
 
+// ===== Ліміти дрона (за замовчуванням: DJI Matrice 4E) =====
+const DRONE_PRESET = { windNoGo: 12, windWarn: 8.5, gustNoGo: 15, gustWarn: 10, tempMin: -10, tempMax: 40,
+  precipMode: 'forbid', precipMax: 1.5, visNoGo: 1500, visWarn: 5000, cloudMargin: 50 };
+const LIM_IDS = { windNoGo: 'limWindNoGo', windWarn: 'limWindWarn', gustNoGo: 'limGustNoGo', gustWarn: 'limGustWarn',
+  tempMin: 'limTempMin', tempMax: 'limTempMax', precipMode: 'limPrecipMode', precipMax: 'limPrecipMax',
+  visNoGo: 'limVisNoGo', visWarn: 'limVisWarn', cloudMargin: 'limCloud' };
+const LIM_KEY = 'terrain_drone_limits_v1';
+
+function droneLimits(){
+  const L = { ...DRONE_PRESET };
+  for(const [k, id] of Object.entries(LIM_IDS)){
+    const el = $(id);
+    if(!el) continue;
+    if(k === 'precipMode'){ L[k] = el.value === 'light' ? 'light' : 'forbid'; continue; }
+    const v = parseFloat(String(el.value).replace(',', '.'));
+    if(Number.isFinite(v)) L[k] = v;
+  }
+  return L;
+}
+
+function applyLimits(o){
+  for(const [k, id] of Object.entries(LIM_IDS)){ const el = $(id); if(el && o && o[k] !== undefined) el.value = o[k]; }
+}
+
+function onLimitsChanged(){
+  try { localStorage.setItem(LIM_KEY, JSON.stringify(droneLimits())); } catch {}
+  const st = $('limStatus'); if(st) st.textContent = 'Збережено. Перезавантажте дані точки (дотик по А), щоб оновити вікно точки.';
+  if(Array.isArray(wiHourlyVisibilityRows) && wiHourlyVisibilityRows.length) renderHourlyVisibilityTable();
+}
+
 function assessFlight(wx){
+  const L = droneLimits();
   const nogo = [], caution = [];
   const wind = wx.speed, gust = wx.gusts10;
-  if(wind >= 12 || (gust && gust >= 15)) nogo.push(`сильний вітер (${fmt(wind,1)} м/с)`);
-  else if(Math.max(wind, (gust || 0) * 0.85) >= 8.5) caution.push(`поривчастий вітер (${fmt(wind,1)} м/с)`);
+  if(wind >= L.windNoGo) nogo.push(`сильний вітер (${fmt(wind,1)} м/с)`);
+  else if(Number.isFinite(gust) && gust >= L.gustNoGo) nogo.push(`сильні пориви (${fmt(gust,1)} м/с)`);
+  else if(wind >= L.windWarn || (Number.isFinite(gust) && gust >= L.gustWarn)) caution.push(`поривчастий вітер (${fmt(wind,1)} м/с)`);
 
   const wmo = wx.wmo, t = wx.tempC;
   const wet = wx.precip > 0.05 || (wmo >= 51 && wmo <= 99);
   if(wmo >= 95) nogo.push('гроза');
-  else if(wx.precip >= 1.5) nogo.push(`сильні опади (${fmt(wx.precip,1)} мм)`);
+  else if(wet && L.precipMode === 'forbid') nogo.push(`${String(wx.precipLabel).toLowerCase()} (дрон без захисту від вологи)`);
+  else if(wx.precip >= L.precipMax) nogo.push(`сильні опади (${fmt(wx.precip,1)} мм)`);
   else if(wet) caution.push(String(wx.precipLabel).toLowerCase());
 
   const humid = Number.isFinite(wx.spreadC) && wx.spreadC <= 1;
   if([56,57,66,67].includes(wmo) || (t !== null && t <= 3 && (wet || humid || wx.isFog)))
     nogo.push('ризик обледеніння гвинтів');
 
+  if(t !== null && Number.isFinite(t)){
+    if(t < L.tempMin) nogo.push(`надто низька температура (${fmt(t,0)} °C, ліміт ${fmt(L.tempMin,0)})`);
+    else if(t > L.tempMax) nogo.push(`надто висока температура (${fmt(t,0)} °C, ліміт ${fmt(L.tempMax,0)})`);
+    else if(t <= L.tempMin + 5) caution.push(`холодно (${fmt(t,0)} °C, нижня межа ${fmt(L.tempMin,0)})`);
+    else if(t >= L.tempMax - 5) caution.push(`спекотно (${fmt(t,0)} °C, верхня межа ${fmt(L.tempMax,0)})`);
+  }
+
   const manualClear = wx.manualFogOverride === 'clear';
   const vis = wx.visibilityM;
   if(wx.isFog) nogo.push('туман');
   else if(!manualClear){
     if(!Number.isFinite(vis)) caution.push('немає даних про видимість');
-    else if(vis < 1500) nogo.push('погана видимість');
-    else if(vis < 5000) caution.push('обмежена видимість');
+    else if(vis < L.visNoGo) nogo.push('погана видимість');
+    else if(vis < L.visWarn) caution.push('обмежена видимість');
   }
 
   const base = wx.cloudBase?.aglM;
   if(Number.isFinite(base)){
     if(base <= wx.heightM) nogo.push(`низькі хмари (~${fmt(base,0)} м)`);
-    else if(base - wx.heightM < 50) caution.push('малий запас до хмар');
+    else if(base - wx.heightM < L.cloudMargin) caution.push('малий запас до хмар');
   }
   return { nogo, caution };
 }
@@ -3495,6 +3570,9 @@ $('profile').addEventListener('click', e => {
   if(best) goToProfileMark(best.m); else handleProfilePointer(e.clientX);
 });
 $('profFullBtn').addEventListener('click', () => setProfileFullscreen(!profFull));
+try { const sv = JSON.parse(localStorage.getItem(LIM_KEY) || 'null'); if(sv) applyLimits(sv); } catch {}
+Object.values(LIM_IDS).forEach(id => { const el = $(id); if(el){ el.addEventListener('input', onLimitsChanged); el.addEventListener('change', onLimitsChanged); } });
+$('limResetBtn')?.addEventListener('click', () => { applyLimits(DRONE_PRESET); onLimitsChanged(); const st = $('limStatus'); if(st) st.textContent = 'Повернуто значення за документацією DJI Matrice 4E.'; });
 try { const sv = localStorage.getItem('profKmStep'); if(sv !== null) $('profKmStep').value = sv; } catch {}
 $('profKmStep').addEventListener('input', () => {
   try { localStorage.setItem('profKmStep', $('profKmStep').value); } catch {}
@@ -3737,10 +3815,11 @@ function effectiveVisibility(inp){
 function classifyFlightVisibility(v, wmo, precipMm, ex = {}){
   const flightH = Number.isFinite(ex.flightH) ? ex.flightH : getUavHeight();
   const cloudPresent = Number.isFinite(ex.cloudBase) && (ex.cloudLow !== null && ex.cloudLow !== undefined ? ex.cloudLow >= 50 : (Number.isFinite(ex.rh) && ex.rh >= 93));
-  if(isFogWmo(wmo) || (Number.isFinite(v) && v < 1500) || (cloudPresent && ex.cloudBase <= flightH)){
+  const LM = droneLimits();
+  if(isFogWmo(wmo) || (Number.isFinite(v) && v < LM.visNoGo) || (cloudPresent && ex.cloudBase <= flightH)){
     return { cls: 'bad', label: 'Погана видимість' };
   }
-  if((Number.isFinite(v) && v < 5000) || (Number.isFinite(precipMm) && precipMm >= 0.5) || (cloudPresent && ex.cloudBase <= flightH + 50)){
+  if((Number.isFinite(v) && v < LM.visWarn) || (Number.isFinite(precipMm) && precipMm >= 0.5) || (cloudPresent && ex.cloudBase <= flightH + LM.cloudMargin)){
     return { cls: 'warn', label: 'Помірна видимість' };
   }
   if(!Number.isFinite(v)) return { cls: 'warn', label: 'Немає даних про видимість' };
