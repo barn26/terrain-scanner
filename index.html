@@ -269,7 +269,7 @@ footer{text-align:center;color:var(--muted);font-size:11px;padding:18px 4px;line
 <header>
   <div style="display:flex;align-items:baseline;justify-content:space-between;gap:8px;flex-wrap:wrap">
     <h1>◉ TERRAIN SCANNER PRO</h1>
-    <button type="button" id="verBtn" class="ver-chip" title="Поточна версія v2.56 · 24.12.2026">Історія версій TERRAIN SCANNER PRO</button>
+    <button type="button" id="verBtn" class="ver-chip" title="Поточна версія v2.57 · 24.12.2026">Історія версій TERRAIN SCANNER PRO</button>
   </div>
   <div class="sub">Viewshed + 60% Френель · 360° · Пошук НП · Гібрид (вулиці + супутник) · Вітер, опади, туман, видимість для польоту</div>
 </header>
@@ -481,6 +481,7 @@ footer{text-align:center;color:var(--muted);font-size:11px;padding:18px 4px;line
       </div>
     </div>
     <div id="wiLightBox" class="note" style="margin:8px 0;line-height:1.6;font-size:12.5px">Світло: натисніть «ОНОВИТИ ПОГОДУ».</div>
+    <div id="wiBestWindow" class="note" style="margin:8px 0;line-height:1.6;font-size:12.5px"></div>
     <div id="wiVisSummary" class="note" style="margin:6px 0;line-height:1.6;font-size:12.5px"></div>
     <div class="vis-table-wrap">
       <table class="vis-table" aria-label="Погодинний прогноз видимості для польоту">
@@ -587,14 +588,23 @@ footer{text-align:center;color:var(--muted);font-size:11px;padding:18px 4px;line
       <h3 id="verModalTitle">Історія версій TERRAIN SCANNER PRO</h3>
       <button type="button" id="verCloseBtn" class="ver-close-btn">✕ Закрити</button>
     </div>
-    <div style="font-size:12px;margin:6px 0 10px;color:var(--muted)">Ви використовуєте: <b id="verCurrent" style="color:var(--accent)">v2.56 · 24.12.2026</b></div>
+    <div style="font-size:12px;margin:6px 0 10px;color:var(--muted)">Ви використовуєте: <b id="verCurrent" style="color:var(--accent)">v2.57 · 24.12.2026</b></div>
     <div style="display:flex;gap:8px;flex-wrap:wrap;margin-bottom:10px">
       <button type="button" class="small-btn" id="verCheckBtn">🔄 Перевірити оновлення</button>
       <button type="button" class="small-btn" id="verForceBtn">🧹 Оновити примусово (очистити кеш)</button>
     </div>
     <div class="ver-entry" style="border-color:rgba(69,198,176,.5)">
       <div class="ver-entry-top">
-        <span class="ver-entry-title">v2.56 <span class="badge ok">поточна</span></span>
+        <span class="ver-entry-title">v2.57 <span class="badge ok">поточна</span></span>
+        <span class="ver-entry-date">24.12.2026</span>
+      </div>
+      <ul>
+        <li><b>Найкраще вікно для польоту</b> на 24 години: окремо для денного й нічного дрона, з урахуванням вітру на висоті польоту, поривів, опадів, видимості, хмар і світла відносно А.</li>
+      </ul>
+    </div>
+    <div class="ver-entry">
+      <div class="ver-entry-top">
+        <span class="ver-entry-title">v2.56</span>
         <span class="ver-entry-date">24.12.2026</span>
       </div>
       <ul>
@@ -837,8 +847,8 @@ function getUavHeight(){
   return (Number.isFinite(v) && v >= 0) ? v : 50;
 }
 
-const APP_VERSION = 'v2.56';
-const APP_STAMP = 'v2.56 · 24.12.2026';
+const APP_VERSION = 'v2.57';
+const APP_STAMP = 'v2.57 · 24.12.2026';
 
 async function hardReload(){
   try { const regs = await navigator.serviceWorker.getRegistrations(); await Promise.all(regs.map(r => r.unregister())); } catch {}
@@ -3823,6 +3833,85 @@ function lightCellHtml(ts){
   return st === 'day' ? '☀️ день' : st === 'twi' ? '🌆 сутінки' : '🌙 ніч';
 }
 
+// ===== Найкраще вікно для польоту: вітер, пориви, опади, видимість, хмари + світло відносно А =====
+function rowWindAt(row, h){
+  const lv = [[10, row.wind], [80, row.w80], [120, row.w120], [180, row.w180]].filter(l => Number.isFinite(l[1]));
+  if(!lv.length) return NaN;
+  if(lv.length === 1) return lv[0][1] * Math.min(1.6, Math.pow(Math.max(h, 10) / 10, 0.14));   // оцінка, якщо немає вітру на висотах
+  if(h <= lv[0][0]) return lv[0][1];
+  if(h >= lv[lv.length - 1][0]) return lv[lv.length - 1][1];
+  for(let i = 0; i < lv.length - 1; i++){
+    if(h >= lv[i][0] && h <= lv[i + 1][0]){
+      const t = (h - lv[i][0]) / (lv[i + 1][0] - lv[i][0]);
+      return lv[i][1] * (1 - t) + lv[i + 1][1] * t;
+    }
+  }
+  return lv[0][1];
+}
+
+function hourFlightAssess(row, a){
+  const h = getUavHeight();
+  const spread = (Number.isFinite(row.temp) && Number.isFinite(row.dew)) ? row.temp - row.dew : null;
+  const wind = rowWindAt(row, h);
+  return assessFlight({
+    speed: Number.isFinite(wind) ? wind : 0, gusts10: row.gust, precip: row.precip, wmo: row.wmo,
+    precipLabel: decodePrecipType(row.wmo, row.precip), tempC: Number.isFinite(row.temp) ? row.temp : null, spreadC: spread,
+    visibilityM: a.eff.v, isFog: isFogWmo(row.wmo) || (Number.isFinite(a.eff.v) && a.eff.v < 1000),
+    cloudBase: Number.isFinite(a.eff.cloudBase) ? { aglM: a.eff.cloudBase } : null, heightM: h, manualFogOverride: 'auto'
+  });
+}
+
+// частина години (мс), коли світло підходить: денному дрону — день, нічному — все, що темніше за день
+function lightSpan(ts, wantDay){
+  let first = null, last = null;
+  for(let m = 0; m < 60; m += 5){
+    const t = ts + m * 60000, alt = sunAltDeg(t + 150000, wiSun.lat, wiSun.lon);
+    if((alt >= LIGHT_DAY_ALT) === wantDay){ if(first === null) first = t; last = t + 300000; }
+  }
+  return first === null ? null : [first, last];
+}
+
+function findFlightWindows(rows, wantDay){
+  const now = Date.now(), segs = [], blockers = {};
+  rows.forEach(row => {
+    const a = assessVisRow(row), as = hourFlightAssess(row, a), sp = lightSpan(row.ts, wantDay);
+    if(!sp) return;
+    const start = Math.max(sp[0], now), end = sp[1];
+    if(end - start < 10 * 60000) return;
+    if(as.nogo.length){ as.nogo.forEach(r => { blockers[r] = (blockers[r] || 0) + 1; }); return; }
+    segs.push({ start, end, level: as.caution.length ? 'ok' : 'go', cautions: as.caution });
+  });
+  const runs = [];
+  segs.forEach(sg => {
+    const last = runs[runs.length - 1];
+    if(last && sg.start - last.end <= 120000){ last.end = sg.end; if(sg.level === 'ok') last.level = 'ok'; sg.cautions.forEach(c => { if(!last.cautions.includes(c)) last.cautions.push(c); }); }
+    else runs.push({ start: sg.start, end: sg.end, level: sg.level, cautions: [...sg.cautions] });
+  });
+  const usable = runs.filter(r => r.end - r.start >= 30 * 60000);
+  return { runs: usable, blockers };
+}
+
+function renderBestWindow(){
+  const box = $('wiBestWindow');
+  if(!box) return;
+  if(!wiSun || !Array.isArray(wiHourlyVisibilityRows) || !wiHourlyVisibilityRows.length){ box.innerHTML = ''; return; }
+  const off = wiSun.off, clock = t => fmtClock(t, off);
+  const one = (r, best) => `${r.level === 'go' ? '✅' : '⚠️'} <b>${clock(r.start)}–${clock(r.end)}</b> (${fmtDur(r.end - r.start)})${r.level === 'go' ? ' — без обмежень' : ' — обережно: ' + escapeAttr(r.cautions.slice(0, 2).join('; '))}`;
+  const block = (title, wantDay) => {
+    const { runs, blockers } = findFlightWindows(wiHourlyVisibilityRows, wantDay);
+    if(!runs.length){
+      const why = Object.entries(blockers).sort((a, b) => b[1] - a[1]).slice(0, 3).map(e => e[0]);
+      return `<div>${title}: <b style="color:#c92a2a">вікна немає</b> найближчі 24 год${why.length ? ' — ' + escapeAttr(why.join('; ')) : ' (немає підходящого світла)'}</div>`;
+    }
+    const rank = r => (r.level === 'go' ? 1e12 : 0) + (r.end - r.start);
+    const best = [...runs].sort((x, y) => rank(y) - rank(x))[0];
+    const others = runs.filter(r => r !== best).sort((x, y) => x.start - y.start).slice(0, 2);
+    return `<div>${title}: ${one(best)}${others.length ? `<div style="color:var(--muted);margin-left:14px">також: ${others.map(r => one(r)).join(' · ')}</div>` : ''}</div>`;
+  };
+  box.innerHTML = `<div style="font-weight:700;margin-bottom:2px">🪟 Найкраще вікно для польоту (висота ${fmt(getUavHeight(), 0)} м, наступні 24 год)</div>`
+    + block('☀️ Денний дрон', true) + block('🌙 Нічний дрон', false);
+}
+
 function visText(v){
   return Number.isFinite(v) ? (v >= 1000 ? `${fmt(v / 1000, 1)} км` : `${fmt(v, 0)} м`) : 'н/д';
 }
@@ -3840,6 +3929,7 @@ function renderHourlyVisibilityTable(){
   if(!Array.isArray(wiHourlyVisibilityRows) || !wiHourlyVisibilityRows.length){
     tbody.innerHTML = '<tr><td colspan="6" style="color:var(--muted);text-align:center;padding:12px">Немає погодинних даних. Натисніть «ОНОВИТИ ПОГОДУ».</td></tr>';
     if(sum) sum.innerHTML = '';
+    renderBestWindow();
     return;
   }
 
@@ -3896,6 +3986,8 @@ function renderHourlyVisibilityTable(){
     `;
   }).join('');
 
+  renderBestWindow();
+
   // підсумок: що зараз і коли зміниться
   if(sum){
     const now = slice[0], nowA = now.a;
@@ -3922,7 +4014,7 @@ window.refreshWeatherIntelligence = async function(force = false){
     const params = new URLSearchParams({
       latitude: Number(c.lat).toFixed(4), longitude: Number(c.lon).toFixed(4),
       current: 'temperature_2m,relative_humidity_2m,dew_point_2m,precipitation,weather_code,cloud_cover,pressure_msl,visibility,wind_speed_10m,wind_direction_10m,wind_gusts_10m',
-      hourly: 'visibility,weather_code,precipitation,temperature_2m,relative_humidity_2m,dew_point_2m,cloud_cover_low,wind_speed_10m',
+      hourly: 'visibility,weather_code,precipitation,temperature_2m,relative_humidity_2m,dew_point_2m,cloud_cover_low,wind_speed_10m,wind_gusts_10m,wind_speed_80m,wind_speed_120m,wind_speed_180m',
       forecast_days: '2',
       wind_speed_unit: 'ms', timezone: 'auto'
     });
@@ -3979,7 +4071,11 @@ window.refreshWeatherIntelligence = async function(force = false){
         rh: Number(hr.relative_humidity_2m && hr.relative_humidity_2m[i]),
         dew: Number(hr.dew_point_2m && hr.dew_point_2m[i]),
         cloudLow: Number(hr.cloud_cover_low && hr.cloud_cover_low[i]),
-        wind: Number(hr.wind_speed_10m && hr.wind_speed_10m[i])
+        wind: Number(hr.wind_speed_10m && hr.wind_speed_10m[i]),
+        gust: Number(hr.wind_gusts_10m && hr.wind_gusts_10m[i]),
+        w80: Number(hr.wind_speed_80m && hr.wind_speed_80m[i]),
+        w120: Number(hr.wind_speed_120m && hr.wind_speed_120m[i]),
+        w180: Number(hr.wind_speed_180m && hr.wind_speed_180m[i])
       });
     }
     wiSun = { lat: Number(c.lat), lon: Number(c.lon), off: Number(data.utc_offset_seconds) || 0 };
