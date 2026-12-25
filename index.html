@@ -269,7 +269,7 @@ footer{text-align:center;color:var(--muted);font-size:11px;padding:18px 4px;line
 <header>
   <div style="display:flex;align-items:baseline;justify-content:space-between;gap:8px;flex-wrap:wrap">
     <h1>◉ TERRAIN SCANNER PRO</h1>
-    <button type="button" id="verBtn" class="ver-chip" title="Поточна версія v2.58 · 24.12.2026">Історія версій TERRAIN SCANNER PRO</button>
+    <button type="button" id="verBtn" class="ver-chip" title="Поточна версія v2.59 · 24.12.2026">Історія версій TERRAIN SCANNER PRO</button>
   </div>
   <div class="sub">Viewshed + 60% Френель · 360° · Пошук НП · Гібрид (вулиці + супутник) · Вітер, опади, туман, видимість для польоту</div>
 </header>
@@ -426,7 +426,7 @@ footer{text-align:center;color:var(--muted);font-size:11px;padding:18px 4px;line
   <summary><span>04 / Ліміти дрона (Matrice 4E)</span></summary>
   <div class="note" style="margin:6px 0 10px;line-height:1.5">Задаються один раз. За цими числами рахуються вердикт у вікні точки, «Найкраще вікно для польоту» та статуси видимості.
     <b>За документацією DJI (Matrice 4 series):</b> вітер до 12 м/с (зліт і посадка), робоча температура −10…+40 °C, захисту від вологи немає, самонагріву батареї немає.
-    Решта значень — орієнтовні (у документації не вказані), підлаштуйте під свій досвід.</div>
+    Максимальний час польоту — 49 хв без вітру (46 хв з малошумними гвинтами). Решта значень — орієнтовні (у документації не вказані), підлаштуйте під свій досвід.</div>
   <div class="grid3">
     <div><label for="limWindNoGo">Вітер: не літати від, м/с</label><input id="limWindNoGo" type="number" min="0" step="any" value="12"></div>
     <div><label for="limWindWarn">Вітер: обережно від, м/с</label><input id="limWindWarn" type="number" min="0" step="any" value="8.5"></div>
@@ -440,6 +440,8 @@ footer{text-align:center;color:var(--muted);font-size:11px;padding:18px 4px;line
     <div><label for="limVisNoGo">Видимість: не літати до, м</label><input id="limVisNoGo" type="number" min="0" step="any" value="1500"></div>
     <div><label for="limVisWarn">Видимість: обережно до, м</label><input id="limVisWarn" type="number" min="0" step="any" value="5000"></div>
     <div><label for="limCloud">Запас до хмар, м</label><input id="limCloud" type="number" min="0" step="any" value="50"></div>
+    <div><label for="limFlightMin">Макс. час польоту без вітру, хв</label><input id="limFlightMin" type="number" min="1" step="any" value="49"></div>
+    <div><label for="limCruise">Крейсерська швидкість, м/с</label><input id="limCruise" type="number" min="1" step="any" value="10"></div>
   </div>
   <div style="display:flex;gap:8px;flex-wrap:wrap;align-items:center;margin-top:10px">
     <button type="button" class="small-btn" id="limResetBtn">↺ Значення за документацією DJI</button>
@@ -507,6 +509,7 @@ footer{text-align:center;color:var(--muted);font-size:11px;padding:18px 4px;line
       </div>
     </div>
     <div id="wiLightBox" class="note" style="margin:8px 0;line-height:1.6;font-size:12.5px">Світло: натисніть «ОНОВИТИ ПОГОДУ».</div>
+    <div id="wiBattery" class="note" style="margin:8px 0;line-height:1.6;font-size:12.5px"></div>
     <div id="wiBestWindow" class="note" style="margin:8px 0;line-height:1.6;font-size:12.5px"></div>
     <div id="wiVisSummary" class="note" style="margin:6px 0;line-height:1.6;font-size:12.5px"></div>
     <div class="vis-table-wrap">
@@ -614,14 +617,24 @@ footer{text-align:center;color:var(--muted);font-size:11px;padding:18px 4px;line
       <h3 id="verModalTitle">Історія версій TERRAIN SCANNER PRO</h3>
       <button type="button" id="verCloseBtn" class="ver-close-btn">✕ Закрити</button>
     </div>
-    <div style="font-size:12px;margin:6px 0 10px;color:var(--muted)">Ви використовуєте: <b id="verCurrent" style="color:var(--accent)">v2.58 · 24.12.2026</b></div>
+    <div style="font-size:12px;margin:6px 0 10px;color:var(--muted)">Ви використовуєте: <b id="verCurrent" style="color:var(--accent)">v2.59 · 24.12.2026</b></div>
     <div style="display:flex;gap:8px;flex-wrap:wrap;margin-bottom:10px">
       <button type="button" class="small-btn" id="verCheckBtn">🔄 Перевірити оновлення</button>
       <button type="button" class="small-btn" id="verForceBtn">🧹 Оновити примусово (очистити кеш)</button>
     </div>
     <div class="ver-entry" style="border-color:rgba(69,198,176,.5)">
       <div class="ver-entry-top">
-        <span class="ver-entry-title">v2.58 <span class="badge ok">поточна</span></span>
+        <span class="ver-entry-title">v2.59 <span class="badge ok">поточна</span></span>
+        <span class="ver-entry-date">24.12.2026</span>
+      </div>
+      <ul>
+        <li><b>Холод і акумулятор</b>: орієнтовний корисний час польоту з урахуванням температури та вітру (з прогрівом і без), рекомендований запас АКБ, підказка прогріти батарею (самонагріву немає), найтепліша година, перевірка «чи вкладається маршрут туди-назад у корисний час».</li>
+        <li>Короткий рядок про батарею у вікні точки (А) за температури нижче 15 °C. У лімітах дрона додано максимальний час польоту та крейсерську швидкість.</li>
+      </ul>
+    </div>
+    <div class="ver-entry">
+      <div class="ver-entry-top">
+        <span class="ver-entry-title">v2.58</span>
         <span class="ver-entry-date">24.12.2026</span>
       </div>
       <ul>
@@ -882,8 +895,8 @@ function getUavHeight(){
   return (Number.isFinite(v) && v >= 0) ? v : 50;
 }
 
-const APP_VERSION = 'v2.58';
-const APP_STAMP = 'v2.58 · 24.12.2026';
+const APP_VERSION = 'v2.59';
+const APP_STAMP = 'v2.59 · 24.12.2026';
 
 async function hardReload(){
   try { const regs = await navigator.serviceWorker.getRegistrations(); await Promise.all(regs.map(r => r.unregister())); } catch {}
@@ -1839,10 +1852,10 @@ function buildModelBreakdownHtml(lat, lon, heightM){
 
 // ===== Ліміти дрона (за замовчуванням: DJI Matrice 4E) =====
 const DRONE_PRESET = { windNoGo: 12, windWarn: 8.5, gustNoGo: 15, gustWarn: 10, tempMin: -10, tempMax: 40,
-  precipMode: 'forbid', precipMax: 1.5, visNoGo: 1500, visWarn: 5000, cloudMargin: 50 };
+  precipMode: 'forbid', precipMax: 1.5, visNoGo: 1500, visWarn: 5000, cloudMargin: 50, flightMin: 49, cruise: 10 };
 const LIM_IDS = { windNoGo: 'limWindNoGo', windWarn: 'limWindWarn', gustNoGo: 'limGustNoGo', gustWarn: 'limGustWarn',
   tempMin: 'limTempMin', tempMax: 'limTempMax', precipMode: 'limPrecipMode', precipMax: 'limPrecipMax',
-  visNoGo: 'limVisNoGo', visWarn: 'limVisWarn', cloudMargin: 'limCloud' };
+  visNoGo: 'limVisNoGo', visWarn: 'limVisWarn', cloudMargin: 'limCloud', flightMin: 'limFlightMin', cruise: 'limCruise' };
 const LIM_KEY = 'terrain_drone_limits_v1';
 
 function droneLimits(){
@@ -1942,6 +1955,7 @@ function buildPopupContentHtml(title, lat, lon, extraHtml = '', knownElev = null
     <div id="${uid}" data-lat="${lat}" data-lon="${lon}">
       <div style="font-weight:700;margin-bottom:3px">${title}</div>
       <div id="${uid}_verdict" class="flight-verdict caution">⏳ Аналіз умов польоту...</div>
+      <div id="${uid}_batt" style="font-size:11.5px;color:#475569;line-height:1.5"></div>
       <div style="color:#475569;font-size:11.5px;line-height:1.5">📍 <b id="${uid}_place">визначення...</b> · <b id="${uid}_elev">${elevText}</b></div>
       <div style="color:#475569;font-size:11.5px;line-height:1.5">💨 <b id="${uid}_wind">…</b></div>
       <div style="color:#475569;font-size:11.5px;line-height:1.5">👁 <b id="${uid}_fog">…</b> · ☁️ <b id="${uid}_cbase">…</b></div>
@@ -1989,7 +2003,13 @@ function attachLivePointDetails(layer, title, lat, lon, extraHtml = '', knownEle
     const liveModels = document.getElementById(`${uid}_models`);
     if(liveModels) liveModels.innerHTML = buildModelBreakdownHtml(lat, lon, uavH);
     if(liveVerdict){ const v = getFlightVerdict(wx); liveVerdict.className = `flight-verdict ${v.cls}`; liveVerdict.textContent = v.text; }
-    if(liveVerdict && wx && wx.tempC !== null && wx.tempC <= 0) liveVerdict.textContent += ' Прогрійте АКБ.';
+    const liveBatt = document.getElementById(`${uid}_batt`);
+    if(liveBatt){
+      if(wx && wx.tempC !== null && wx.tempC < 15){
+        const be = battEstimate(wx.tempC, wx.speed);
+        liveBatt.textContent = `🔋 ${fmt(wx.tempC, 0)} °C: корисний час ≈ ${fmt(be.warmT, 0)} хв (прогріта АКБ) / ${fmt(be.cold, 0)} хв (без прогріву), запас ${fmt(be.reserve * 100, 0)}%. Прогрійте АКБ ≥ 15 °C.`;
+      } else liveBatt.textContent = '';
+    }
     document.querySelectorAll('.ab-info').forEach(el => { el.innerHTML = abInfoHtml(); });
   });
 }
@@ -2143,6 +2163,7 @@ function abInfoHtml(){
 }
 
 function updateFlightLabelOnMap(){
+  try { renderBatteryBox(); } catch {}
   document.querySelectorAll('.ab-info').forEach(el => { el.innerHTML = abInfoHtml(); });
 }
 
@@ -3991,6 +4012,73 @@ function renderBestWindow(){
     + block('☀️ Денний дрон', true) + block('🌙 Нічний дрон', false);
 }
 
+// ===== Холод і акумулятор (орієнтовна оцінка, не дані DJI) =====
+// частка доступного часу польоту без прогріву АКБ залежно від температури повітря
+const BATT_TEMP_TABLE = [[-10, 0.55], [-5, 0.64], [0, 0.72], [5, 0.80], [10, 0.88], [15, 0.95], [20, 1.0]];
+
+function battFactor(t){
+  const T = BATT_TEMP_TABLE;
+  if(t <= T[0][0]) return T[0][1];
+  if(t >= T[T.length - 1][0]) return 1;
+  for(let i = 0; i < T.length - 1; i++){
+    if(t >= T[i][0] && t <= T[i + 1][0]){
+      const k = (t - T[i][0]) / (T[i + 1][0] - T[i][0]);
+      return T[i][1] + (T[i + 1][1] - T[i][1]) * k;
+    }
+  }
+  return 1;
+}
+
+function battEstimate(tC, windMs){
+  const L = droneLimits();
+  const f = battFactor(tC), warm = 1 - (1 - f) * 0.5;           // прогріта АКБ втрачає приблизно вдвічі менше
+  const wf = Math.max(0.6, 1 - 0.02 * Math.max(0, (Number.isFinite(windMs) ? windMs : 0) - 3));   // ~2% часу на кожен м/с вітру понад 3
+  const reserve = tC <= -5 ? 0.40 : (tC <= 0 ? 0.35 : (tC <= 10 ? 0.30 : 0.25));
+  return { f, warm, wf, reserve, base: L.flightMin, cold: L.flightMin * f * wf * (1 - reserve), warmT: L.flightMin * warm * wf * (1 - reserve), cruise: L.cruise };
+}
+
+// чи вкладається маршрут туди-назад у корисний час
+function missionLine(est){
+  if(!targetPoint || !est) return '';
+  const info = lastFlightTrackInfo;
+  let total, head = 0;
+  if(info && info.route){ total = info.route.total; head = info.route.wind ? info.route.wind.avg : 0; }
+  else {
+    let o; try { o = getCurrentObserverCoord(); } catch { o = null; }
+    if(!o) return '';
+    total = bearingAndDist(o.lat, o.lon, targetPoint.lat, targetPoint.lon).distance;
+    head = info && info.relWind && Number.isFinite(info.relWind.headwind) ? info.relWind.headwind : 0;
+  }
+  const vc = est.cruise, out = Math.max(2, vc - head), back = Math.max(2, vc + head);
+  const mins = (total / out + total / back) / 60 + 1.5;        // + зліт, зависання, посадка
+  const km = total >= 1000 ? `${fmt(total / 1000, 1)} км` : `${fmt(total, 0)} м`;
+  const fits = mins <= est.warmT;
+  return `<div>📏 Маршрут ${km} в один бік, туди-назад ≈ <b>${fmt(mins, 0)} хв</b> при ${fmt(vc, 0)} м/с (вітер ${head >= 0.4 ? 'зустрічний' : (head <= -0.4 ? 'попутний' : 'без впливу')} ${fmt(Math.abs(head), 1)} м/с): ${fits ? '✅ вкладається у корисний час' : `<b style="color:#c92a2a">⚠️ більше за корисний час (${fmt(est.warmT, 0)} хв)</b> — скоротіть маршрут або літайте в теплішу годину`}</div>`;
+}
+
+function renderBatteryBox(){
+  const box = $('wiBattery');
+  if(!box) return;
+  const rows = wiHourlyVisibilityRows;
+  if(!Array.isArray(rows) || !rows.length || !Number.isFinite(rows[0].temp)){ box.innerHTML = ''; return; }
+  const r0 = rows[0], h = getUavHeight(), wind = rowWindAt(r0, h);
+  const e = battEstimate(r0.temp, wind), L = droneLimits();
+  const lines = [`<div style="font-weight:700;margin-bottom:2px">🔋 Акумулятор і холод (зараз: ${fmt(r0.temp, 0)} °C, вітер ${fmt(wind, 0)} м/с на ${fmt(h, 0)} м)</div>`];
+  const cold = r0.temp < 15;
+  lines.push(`<div>⏱ Корисний час польоту до запасу ${fmt(e.reserve * 100, 0)}%: ${cold ? `<b>≈ ${fmt(e.warmT, 0)} хв</b> з прогрітою АКБ, ≈ ${fmt(e.cold, 0)} хв без прогріву` : `<b>≈ ${fmt(e.warmT, 0)} хв`}${cold ? '' : '</b>'} <span style="color:var(--muted)">(з ${fmt(e.base, 0)} хв без вітру; орієнтовна оцінка)</span></div>`);
+  if(r0.temp < 15){
+    lines.push(`<div>❄️ <b>Прогрійте АКБ до ≥ 15–20 °C</b> перед зльотом (у батареї немає самонагріву), після зльоту зависніть ≈ 1 хв, летіть плавно. Повертайтесь із запасом не менше <b>${fmt(e.reserve * 100, 0)}%</b>.</div>`);
+  }
+  if(r0.temp <= L.tempMin + 5) lines.push(`<div style="color:#c92a2a">⚠️ Температура близька до межі дрона (${fmt(L.tempMin, 0)} °C): батарея швидко втрачає потужність.</div>`);
+  if(r0.temp <= 5) lines.push('<div>🔧 Увімкніть дрон і дайте ≈ 1 хв прогрітись; після холоду в теплу кімнату лінзи запотівають.</div>');
+  const warmest = rows.reduce((b, r) => (Number.isFinite(r.temp) && r.temp > b.temp ? r : b), r0);
+  if(warmest !== r0 && warmest.temp - r0.temp >= 3){
+    lines.push(`<div style="color:var(--muted)">🌡 Найтепліше о ${String(warmest.time).slice(11, 16)} (${fmt(warmest.temp, 0)} °C) — найкращий час для довшого польоту.</div>`);
+  }
+  const m = missionLine(e); if(m) lines.push(m);
+  box.innerHTML = lines.join('');
+}
+
 function visText(v){
   return Number.isFinite(v) ? (v >= 1000 ? `${fmt(v / 1000, 1)} км` : `${fmt(v, 0)} м`) : 'н/д';
 }
@@ -4009,6 +4097,7 @@ function renderHourlyVisibilityTable(){
     tbody.innerHTML = '<tr><td colspan="6" style="color:var(--muted);text-align:center;padding:12px">Немає погодинних даних. Натисніть «ОНОВИТИ ПОГОДУ».</td></tr>';
     if(sum) sum.innerHTML = '';
     renderBestWindow();
+    renderBatteryBox();
     return;
   }
 
@@ -4066,6 +4155,7 @@ function renderHourlyVisibilityTable(){
   }).join('');
 
   renderBestWindow();
+  renderBatteryBox();
 
   // підсумок: що зараз і коли зміниться
   if(sum){
