@@ -269,7 +269,7 @@ footer{text-align:center;color:var(--muted);font-size:11px;padding:18px 4px;line
 <header>
   <div style="display:flex;align-items:baseline;justify-content:space-between;gap:8px;flex-wrap:wrap">
     <h1>◉ TERRAIN SCANNER PRO</h1>
-    <button type="button" id="verBtn" class="ver-chip" title="Поточна версія v2.61 · 24.12.2026">Історія версій TERRAIN SCANNER PRO</button>
+    <button type="button" id="verBtn" class="ver-chip" title="Поточна версія v2.63 · 26.12.2026">Історія версій TERRAIN SCANNER PRO</button>
   </div>
   <div class="sub">Viewshed + 60% Френель · 360° · Пошук НП · Гібрид (вулиці + супутник) · Вітер, опади, туман, видимість для польоту</div>
 </header>
@@ -341,13 +341,16 @@ footer{text-align:center;color:var(--muted);font-size:11px;padding:18px 4px;line
     </div>
     <div class="grid">
       <div><label for="retPct">Заряд зараз, %</label><input id="retPct" type="number" min="1" max="100" step="1" value="50" inputmode="numeric"></div>
+      <div><label for="retStay">Ціль: стояти тут, хв</label><input id="retStay" type="number" min="0" step="1" value="10" inputmode="numeric"></div>
     </div>
     <div id="retResult" class="note" style="margin:8px 0;line-height:1.6;font-size:12.5px">Натисніть «↩ Клік = Точка повернення» над картою й торкніться місця, де дрон зараз (або буде), потім вкажіть заряд. Спершу краще завантажити погоду (дотик по А).</div>
     <details>
       <summary style="cursor:pointer;font-size:12.5px">Параметри повернення</summary>
       <div class="grid3" style="margin-top:8px">
         <div><label for="retHoverMin">Час зависання, хв (DJI: 42)</label><input id="retHoverMin" type="number" min="5" step="any" value="42"></div>
-        <div><label for="retVmax">Макс. швидкість повернення, м/с</label><input id="retVmax" type="number" min="6" max="25" step="any" value="19"></div>
+        <div><label for="retVmaxN">Normal: макс. повітряна швидкість, м/с</label><input id="retVmaxN" type="number" min="6" max="30" step="any" value="15"></div>
+        <div><label for="retVmaxA">ATTI: макс. повітряна швидкість, м/с (DJI: 21)</label><input id="retVmaxA" type="number" min="6" max="35" step="any" value="21"></div>
+        <div><label for="retAttiK">ATTI витрачає, % від Normal</label><input id="retAttiK" type="number" min="50" max="150" step="any" value="90"></div>
         <div><label for="retClear">Запас над рельєфом, м</label><input id="retClear" type="number" min="0" step="any" value="30"></div>
         <div><label for="retCont">Запас до витрати, %</label><input id="retCont" type="number" min="0" step="any" value="20"></div>
         <div><label for="retLand">Резерв на посадку, %</label><input id="retLand" type="number" min="0" step="any" value="8"></div>
@@ -532,6 +535,15 @@ footer{text-align:center;color:var(--muted);font-size:11px;padding:18px 4px;line
       </div>
     </div>
     <div id="wiLightBox" class="note" style="margin:8px 0;line-height:1.6;font-size:12.5px">Світло: натисніть «ОНОВИТИ ПОГОДУ».</div>
+    <div id="wiObsBox" class="note" style="margin:8px 0;line-height:1.5;font-size:12.5px">
+      <div style="font-weight:700;margin-bottom:4px">👁 Моє спостереження (має перевагу над прогнозом)</div>
+      <div class="grid3">
+        <div><label for="wiObsVis">Видимість зараз, м</label><input id="wiObsVis" type="number" min="1" step="any" placeholder="напр. 200" inputmode="numeric"></div>
+        <div><label for="wiObsCloud">Нижня межа хмар/туману, м над землею</label><input id="wiObsCloud" type="number" min="0" step="any" placeholder="0 = туман до землі" inputmode="numeric"></div>
+        <div style="display:flex;gap:6px;align-items:flex-end;flex-wrap:wrap"><button type="button" class="small-btn" id="wiObsApply">Застосувати</button><button type="button" class="small-btn" id="wiObsClear">Скинути</button></div>
+      </div>
+      <div id="wiObsInfo" style="font-size:11.5px;color:var(--muted);margin-top:4px"></div>
+    </div>
     <div id="wiBattery" class="note" style="margin:8px 0;line-height:1.6;font-size:12.5px"></div>
     <div id="wiBestWindow" class="note" style="margin:8px 0;line-height:1.6;font-size:12.5px"></div>
     <div id="wiVisSummary" class="note" style="margin:6px 0;line-height:1.6;font-size:12.5px"></div>
@@ -654,14 +666,34 @@ footer{text-align:center;color:var(--muted);font-size:11px;padding:18px 4px;line
       <h3 id="verModalTitle">Історія версій TERRAIN SCANNER PRO</h3>
       <button type="button" id="verCloseBtn" class="ver-close-btn">✕ Закрити</button>
     </div>
-    <div style="font-size:12px;margin:6px 0 10px;color:var(--muted)">Ви використовуєте: <b id="verCurrent" style="color:var(--accent)">v2.61 · 24.12.2026</b></div>
+    <div style="font-size:12px;margin:6px 0 10px;color:var(--muted)">Ви використовуєте: <b id="verCurrent" style="color:var(--accent)">v2.63 · 26.12.2026</b></div>
     <div style="display:flex;gap:8px;flex-wrap:wrap;margin-bottom:10px">
       <button type="button" class="small-btn" id="verCheckBtn">🔄 Перевірити оновлення</button>
       <button type="button" class="small-btn" id="verForceBtn">🧹 Оновити примусово (очистити кеш)</button>
     </div>
     <div class="ver-entry" style="border-color:rgba(69,198,176,.5)">
       <div class="ver-entry-top">
-        <span class="ver-entry-title">v2.61 <span class="badge ok">поточна</span></span>
+        <span class="ver-entry-title">v2.63 <span class="badge ok">поточна</span></span>
+        <span class="ver-entry-date">26.12.2026</span>
+      </div>
+      <ul>
+        <li><b>Туман і хмари біля землі</b>: суворіші оцінки при насиченому повітрі (густий туман ≈ 150 м, хмари/туман до землі) замість завищеної видимості.</li>
+        <li><b>«Моє спостереження»</b>: ви вводите реальну видимість і нижню межу хмар, і вони мають перевагу над прогнозом, поступово слабшаючи (≈ 8 год). Враховується в таблиці, вікні польоту й вікні точки.</li>
+      </ul>
+    </div>
+    <div class="ver-entry">
+      <div class="ver-entry-top">
+        <span class="ver-entry-title">v2.62</span>
+        <span class="ver-entry-date">24.12.2026</span>
+      </div>
+      <ul>
+        <li><b>Повернення: режими Normal і ATTI</b> поруч (швидкість, час, потрібний заряд) та рекомендація режиму (день/ніч, видимість, вітер).</li>
+        <li><b>«Ціль: стояти N хв»</b> і «скільки можна стояти перед поверненням» з урахуванням вітру й заряду.</li>
+      </ul>
+    </div>
+    <div class="ver-entry">
+      <div class="ver-entry-top">
+        <span class="ver-entry-title">v2.61</span>
         <span class="ver-entry-date">24.12.2026</span>
       </div>
       <ul>
@@ -951,8 +983,8 @@ function getUavHeight(){
   return (Number.isFinite(v) && v >= 0) ? v : 50;
 }
 
-const APP_VERSION = 'v2.61';
-const APP_STAMP = 'v2.61 · 24.12.2026';
+const APP_VERSION = 'v2.63';
+const APP_STAMP = 'v2.63 · 26.12.2026';
 
 async function hardReload(){
   try { const regs = await navigator.serviceWorker.getRegistrations(); await Promise.all(regs.map(r => r.unregister())); } catch {}
@@ -1106,7 +1138,7 @@ function drawRangeRings(lat, lon){
 function estimateCloudBaseM(tempC, dewC, lowCloud = null, baseElevM = null){
   if(!Number.isFinite(tempC) || !Number.isFinite(dewC)) return null;
   const spread = Math.max(0, tempC - dewC);
-  const aglM = Math.round(125 * spread);
+  const aglM = Math.round(125 * Math.max(0, spread - 0.15));
   const mslM = (typeof baseElevM === 'number' && Number.isFinite(baseElevM))
     ? Math.round(baseElevM + aglM)
     : null;
@@ -1817,7 +1849,7 @@ async function getWeatherAtHeight(lat, lon, heightM, forceRefresh = false, baseE
   const gustsVal = chosenSingle ? chosenSingle.gusts10 : bundle.gusts10;
   const wind10Val = chosenSingle ? chosenSingle.wind10 : bundle.wind10;
 
-  const eff = effectiveVisibility({ visM: visVal, wmo: wmoVal, precip: precipVal, temp: tempVal, rh: rhVal, spread: spreadVal, wind: wind10Val, cloudLow: null });
+  const eff = applyObservation(effectiveVisibility({ visM: visVal, wmo: wmoVal, precip: precipVal, temp: tempVal, rh: rhVal, spread: spreadVal, wind: wind10Val, cloudLow: null }), Date.now());
   const visEff = eff.v;
   const singleFog = isFogWmo(wmoVal) || (typeof visEff === 'number' && visEff > 0 && visEff < 1000);
   const ensembleFog = !!bundle.anyFogWmo || (typeof bundle.visibilityM === 'number' && bundle.visibilityM > 0 && bundle.visibilityM < 1000);
@@ -1827,6 +1859,8 @@ async function getWeatherAtHeight(lat, lon, heightM, forceRefresh = false, baseE
   if(manualFogOverride === 'clear') isFog = false;
 
   const cloudBase = estimateCloudBaseM(tempVal, dewVal, null, baseElevM);
+  if(cloudBase && isFog && manualFogOverride !== 'clear') cloudBase.aglM = Math.min(cloudBase.aglM, 0);
+  if(cloudBase && eff.observed && Number.isFinite(eff.cloudBase)) cloudBase.aglM = eff.cloudBase;
 
   return {
     heightM: h,
@@ -2343,6 +2377,7 @@ function initMap(){
     setTimeout(() => { if(lastLeafletClick < st.t) handleMapClick(ll.lat, ll.lng); }, 140);
   }, true);
   initReturnUi();
+  initObsUi();
   restoreReturn();
 }
 
@@ -3863,7 +3898,7 @@ function initChecks(){
 
 // === РЕНДЕРИНГ ТАБЛИЦІ ВИДИМОСТІ ПОГОДИННО (3, 6, 12, 24 ГОД) ===
 // ===== Видимість для польоту: модель + туман, опади, вологість, низькі хмари =====
-const VIS_CAP_BY_WMO = { 45: 800, 48: 700, 51: 4000, 53: 3000, 55: 2000, 56: 2000, 57: 1500, 61: 8000, 63: 5000, 65: 3000,
+const VIS_CAP_BY_WMO = { 45: 300, 48: 250, 51: 4000, 53: 3000, 55: 2000, 56: 2000, 57: 1500, 61: 8000, 63: 5000, 65: 3000,
   66: 3000, 67: 2000, 71: 5000, 73: 2500, 75: 1000, 77: 3000, 80: 6000, 81: 4000, 82: 2000, 85: 3000, 86: 1000, 95: 4000, 96: 3500, 99: 3000 };
 const WMO_TEXT = { 45: 'туман', 48: 'паморозний туман', 51: 'слабка мряка', 53: 'мряка', 55: 'сильна мряка', 56: 'крижана мряка', 57: 'сильна крижана мряка',
   61: 'слабкий дощ', 63: 'дощ', 65: 'сильний дощ', 66: 'крижаний дощ', 67: 'сильний крижаний дощ', 71: 'слабкий сніг', 73: 'сніг', 75: 'сильний сніг',
@@ -3883,12 +3918,15 @@ function effectiveVisibility(inp){
   }
   if(Number.isFinite(spread) && Number.isFinite(rh)){
     const k = (Number.isFinite(wind) && wind >= 5) ? 1.6 : 1;   // вітер розганяє туман
-    if(spread <= 0.5 && rh >= 97) add(600 * k, 'ймовірний туман (точка роси)');
-    else if(spread <= 1 && rh >= 95) add(1500 * k, 'ризик туману');
-    else if(spread <= 2 && rh >= 92) add(4000 * k, 'димка (висока вологість)');
-    else if(rh >= 90) add(8000 * k, 'легка димка');
+    if(spread <= 0.3 && rh >= 97) add(150 * k, 'густий туман (точка роси)');
+    else if(spread <= 0.5 && rh >= 96) add(300 * k, 'туман (точка роси)');
+    else if(spread <= 1 && rh >= 94) add(800 * k, 'ризик туману');
+    else if(spread <= 2 && rh >= 92) add(3000 * k, 'димка (висока вологість)');
+    else if(rh >= 90) add(7000 * k, 'легка димка');
   }
-  const base = Number.isFinite(spread) ? Math.max(0, Math.round(125 * spread)) : null;   // м над землею
+  const fogLike = isFogWmo(wmo) || caps.some(c => c.v < 400);
+  // нижня межа хмар: майже насичене повітря біля землі — це туман до землі
+  const base = Number.isFinite(spread) ? (fogLike ? 0 : Math.max(0, Math.round(125 * Math.max(0, spread - 0.15)))) : null;   // м над землею
   if(base !== null && Number.isFinite(cloudLow) && cloudLow >= 60 && base < 100) add(3000, 'низька хмарність');
   const model = (Number.isFinite(visM) && visM > 0) ? visM : null;
   const capMin = caps.length ? Math.min(...caps.map(c => c.v)) : null;
@@ -4201,12 +4239,13 @@ function renderWindLevels(){
   box.classList.remove('hidden');
 }
 
-// ===== ПОВЕРНЕННЯ: план за зарядом, вітром, висотою та маршрутом =====
+// ===== ПОВЕРНЕННЯ: два режими (Normal / ATTI), «скільки можна стояти», висота, шлях =====
 // Модель витрати відкалібрована за даними DJI Matrice 4E: зависання 42 хв, політ ≈9 м/с 49 хв, дальність 35 км.
 let retPoint = null, retMarker = null, retLayer = null, retSeq = 0, retLast = null;
 const RET_KEY = 'terrain_ret_v1';
-const RET_IDS = { hoverMin: 'retHoverMin', vmax: 'retVmax', clear: 'retClear', cont: 'retCont', land: 'retLand', ceil: 'retCeil' };
-const RET_DEF = { hoverMin: 42, vmax: 19, clear: 30, cont: 20, land: 8, ceil: 120 };
+const RET_IDS = { hoverMin: 'retHoverMin', vmaxN: 'retVmaxN', vmaxA: 'retVmaxA', attiK: 'retAttiK', clear: 'retClear', cont: 'retCont', land: 'retLand', ceil: 'retCeil' };
+const RET_DEF = { hoverMin: 42, vmaxN: 15, vmaxA: 21, attiK: 90, clear: 30, cont: 20, land: 8, ceil: 120 };
+const RET_MODES = ['normal', 'atti'];
 
 function retParams(){
   const p = { ...RET_DEF };
@@ -4215,9 +4254,14 @@ function retParams(){
     const v = parseFloat(String(el.value).replace(',', '.'));
     if(Number.isFinite(v) && v >= 0) p[k] = v;
   }
-  p.hoverMin = Math.max(5, p.hoverMin); p.vmax = Math.min(25, Math.max(6, p.vmax));
+  p.hoverMin = Math.max(5, p.hoverMin);
+  p.vmaxN = Math.min(30, Math.max(6, p.vmaxN)); p.vmaxA = Math.min(35, Math.max(6, p.vmaxA));
+  p.attiK = Math.min(150, Math.max(50, p.attiK));
   return p;
 }
+
+const retModeVmax = (p, m) => m === 'atti' ? p.vmaxA : p.vmaxN;
+const retModeK = (p, m) => m === 'atti' ? p.attiK / 100 : 1;       // у ATTI батареї вистачає довше
 
 // потужність відносно зависання за повітряної швидкості v (калібровано за DJI)
 const retPower = v => 1 - 0.0455 * v + 0.00329 * v * v;
@@ -4241,14 +4285,14 @@ function nearestOnPolyline(verts, P){
 }
 
 // найкраща повітряна швидкість на ділянці: мінімум витрати енергії за наявного вітру
-function retLegBest(len, trackAz, w, from, p){
+function retLegBest(len, trackAz, w, from, p, mode){
   const diff = (from - trackAz) * Math.PI / 180, wh = w * Math.cos(diff), wc = w * Math.sin(diff);
-  const pct = 100 / (p.hoverMin * 60);
+  const pct = 100 / (p.hoverMin * 60), vmax = retModeVmax(p, mode), k = retModeK(p, mode);
   let best = null;
-  for(let va = Math.max(5, Math.abs(wc) + 1); va <= p.vmax + 1e-9; va += 0.5){
+  for(let va = Math.max(5, Math.abs(wc) + 1); va <= vmax + 1e-9; va += 0.5){
     const gs = Math.sqrt(Math.max(0, va * va - wc * wc)) - wh;
     if(gs < 1.5) continue;
-    const e = pct * retPower(va) * len / gs;
+    const e = k * pct * retPower(va) * len / gs;
     if(!best || e < best.e) best = { va, gs, e, t: len / gs, head: wh, cross: wc };
   }
   return best;
@@ -4274,27 +4318,27 @@ async function analyzeReturnPath(vertsAP, p){
   return { vertsAP, legs, total, home, meanZ: zs / res.samples.length, minLosAGL: minLos - home, minFresAGL: minFres - home };
 }
 
-// енергія повернення (у % повного заряду) та найвигідніша висота
-function evalReturnPath(pa, wind, p){
+// енергія повернення (у % повного заряду) та найвигідніша висота для режиму
+function evalReturnPath(pa, wind, p, mode){
   const flight = pa.legs.map(l => ({ az: (l.az + 180) % 360, len: l.len })).reverse();
   const hBase = Math.max(pa.minFresAGL, 0), overCeil = hBase > p.ceil;
-  const hs = [];
-  const h0 = Math.ceil(hBase / 10) * 10;
+  const hs = [], h0 = Math.ceil(hBase / 10) * 10;
   for(let h = h0; h <= Math.max(h0, p.ceil); h += 10) hs.push(h);
   let best = null, wBase = 0;
   hs.forEach(h => {
     const agl = Math.min(180, Math.max(10, pa.home + h - pa.meanZ));
     const w = wind ? rowWindAt(wind.row, agl) : 0, from = wind ? wind.from : 0;
     if(h === hs[0]) wBase = Number.isFinite(w) ? w : 0;
-    const det = flight.map(l => ({ ...l, ...(retLegBest(l.len, l.az, Number.isFinite(w) ? w : 0, from, p) || {}) }));
+    const det = flight.map(l => ({ ...l, ...(retLegBest(l.len, l.az, Number.isFinite(w) ? w : 0, from, p, mode) || {}) }));
     if(det.some(d => !d.va)) return;
     const e = det.reduce((s, d) => s + d.e, 0), t = det.reduce((s, d) => s + d.t, 0);
     if(!best || e < best.e - 0.05) best = { h, e, t, det, w: Number.isFinite(w) ? w : 0, agl };
   });
-  return { pa, best, hBase, overCeil, feasible: !!best, total: pa.total, wBase };
+  return { pa, best, hBase, overCeil, feasible: !!best, total: pa.total, wBase, mode };
 }
 
-function retRequired(e, eff, p){ return (e * (1 + p.cont / 100) + p.land) / eff; }
+const retNeed = (e, p) => e * (1 + p.cont / 100) + p.land;         // потрібно у % повної ємності
+function retRequired(e, eff, p){ return retNeed(e, p) / eff; }
 
 function retDur(sec){ const m = Math.floor(sec / 60), s = Math.round(sec % 60); return m ? `${m} хв ${s} с` : `${s} с`; }
 
@@ -4311,12 +4355,12 @@ function drawReturnLayer(){
   mk.on('dragend', e => { retPoint = { lat: e.target.getLatLng().lat, lon: e.target.getLatLng().lng }; saveRet(); planReturn(); });
   retMarker = mk;
   if(retLast && retLast.draw){
-    retLast.draw.forEach((d, i) => L.polyline(d.verts.map(v => [v.lat, v.lon]), { color: d.best ? '#ff9f43' : '#9fb3d1', weight: d.best ? 4 : 2, dashArray: d.best ? null : '4,6', opacity: d.best ? 0.9 : 0.7 }).addTo(retLayer));
+    retLast.draw.forEach(d => L.polyline(d.verts.map(v => [v.lat, v.lon]), { color: d.best ? '#ff9f43' : '#9fb3d1', weight: d.best ? 4 : 2, dashArray: d.best ? null : '4,6', opacity: d.best ? 0.9 : 0.7 }).addTo(retLayer));
   }
 }
 
 function saveRet(){
-  try { localStorage.setItem(RET_KEY, JSON.stringify({ pt: retPoint, pct: $('retPct') ? $('retPct').value : '', par: retParams() })); } catch {}
+  try { localStorage.setItem(RET_KEY, JSON.stringify({ pt: retPoint, pct: $('retPct') ? $('retPct').value : '', stay: $('retStay') ? $('retStay').value : '', par: retParams() })); } catch {}
 }
 
 function restoreReturn(){
@@ -4325,6 +4369,7 @@ function restoreReturn(){
     if(!o) return;
     if(o.par) for(const [k, id] of Object.entries(RET_IDS)){ const el = $(id); if(el && o.par[k] !== undefined) el.value = o.par[k]; }
     if(o.pct && $('retPct')) $('retPct').value = o.pct;
+    if(o.stay !== undefined && $('retStay')) $('retStay').value = o.stay;
     if(o.pt && Number.isFinite(o.pt.lat)){ retPoint = o.pt; drawReturnLayer(); planReturn(); }
   } catch {}
 }
@@ -4353,7 +4398,7 @@ async function planReturn(){
     const cands = [{ title: 'Напряму до А', verts: [A, P] }];
     if(targetPoint){
       const rv = routeVertices(), nr = nearestOnPolyline(rv, P);
-      if(nr && nr.d < 700 && nr.j + 1 >= 1 && (nr.j > 0 || nr.t > 0.05)){
+      if(nr && nr.d < 700 && (nr.j > 0 || nr.t > 0.05)){
         const vv = [...rv.slice(0, nr.j + 1), P];
         if(vv.length > 2) cands.push({ title: 'Назад по маршруту', verts: vv });
       }
@@ -4361,17 +4406,24 @@ async function planReturn(){
     const wind = retWind(), r0 = Array.isArray(wiHourlyVisibilityRows) && wiHourlyVisibilityRows[0];
     const tC = r0 && Number.isFinite(r0.temp) ? r0.temp : null;
     const eff = tC === null ? 1 : battEstimate(tC, 0).warm;
-    const evals = [];
+    const paths = [];
     for(const c of cands){
       const pa = await analyzeReturnPath(c.verts, p);
       if(seq !== retSeq) return;
-      evals.push({ title: c.title, ...evalReturnPath(pa, wind, p) });
+      paths.push({ title: c.title, pa });
     }
-    evals.forEach(ev => { ev.req = ev.feasible ? retRequired(ev.best.e, eff, p) : Infinity; });
-    let bestIdx = evals.reduce((b, ev, i) => ev.req < evals[b].req ? i : b, 0);
-    if(evals.length > 1 && Number.isFinite(evals[0].req) && Number.isFinite(evals[1].req) && Math.abs(evals[0].req - evals[1].req) < 3) bestIdx = 1;   // різниця мала — безпечніше по відомому маршруту
-    retLast = { A, P, p, wind, tC, eff, evals, bestIdx, draw: evals.map((ev, i) => ({ verts: [...ev.pa.vertsAP].reverse(), best: i === bestIdx })) };
-    drawReturnLayer();
+    const modes = {};
+    RET_MODES.forEach(m => {
+      const evals = paths.map(x => {
+        const ev = { title: x.title, ...evalReturnPath(x.pa, wind, p, m) };
+        ev.req = ev.feasible ? retRequired(ev.best.e, eff, p) : Infinity;
+        return ev;
+      });
+      let bestIdx = evals.reduce((b, ev, i) => ev.req < evals[b].req ? i : b, 0);
+      if(evals.length > 1 && Number.isFinite(evals[0].req) && Number.isFinite(evals[1].req) && Math.abs(evals[0].req - evals[1].req) < 3) bestIdx = 1;   // різниця мала — безпечніше по відомому маршруту
+      modes[m] = { evals, bestIdx };
+    });
+    retLast = { A, P, p, wind, tC, eff, modes, shown: null };
     renderReturn();
   } catch (e) {
     if(seq !== retSeq) return;
@@ -4380,61 +4432,177 @@ async function planReturn(){
   }
 }
 
+// який режим радити: за світлом, видимістю та можливостями вітру
+function retModeAdvice(R, pct){
+  const n = R.modes.normal, a = R.modes.atti, nb = n.evals[n.bestIdx], ab = a.evals[a.bestIdx];
+  const r0 = Array.isArray(wiHourlyVisibilityRows) && wiHourlyVisibilityRows[0];
+  const night = wiSun ? lightState(sunAltDeg(Date.now(), wiSun.lat, wiSun.lon)) !== 'day' : false;
+  const badVis = r0 ? assessVisRow(r0).status.cls === 'bad' : false;
+  if(!nb.feasible && ab.feasible) return { mode: 'atti', why: 'у Normal проти вітру не пробитись, ATTI має більший запас швидкості' };
+  if(nb.feasible && ab.feasible && nb.req > pct && ab.req <= pct) return { mode: 'atti', why: 'у Normal заряду не вистачить, ATTI встигає швидше' };
+  if(night) return { mode: 'atti', why: 'ніч' };
+  if(badVis) return { mode: 'atti', why: 'погана видимість' };
+  return { mode: 'normal', why: 'день, видимість у межах' };
+}
+
 function renderReturn(){
   const box = $('retResult');
   if(!box) return;
-  if(!retPoint){ box.innerHTML = 'Натисніть «↩ Клік = Точка повернення» над картою й торкніться місця, де дрон зараз (або буде), потім вкажіть заряд. Спершу краще завантажити погоду (дотик по А).'; return; }
+  if(!retPoint){ box.innerHTML = 'Натисніть «↩ Клік = Точка повернення» над картою й торкніться місця, де дрон зараз (або буде), потім вкажіть заряд і скільки хвилин хочете стояти. Спершу краще завантажити погоду (дотик по А).'; return; }
   const R = retLast;
-  if(!R){ return; }
-  const pct = Math.min(100, Math.max(0, parseFloat($('retPct').value) || 0)), p = R.p;
-  const ev = R.evals[R.bestIdx], dir = R.evals[0];
-  const km = v => v >= 1000 ? `${fmt(v / 1000, 1)} км` : `${fmt(v, 0)} м`;
+  if(!R) return;
+  const pct = Math.min(100, Math.max(0, parseFloat($('retPct').value) || 0));
+  const stayWant = Math.max(0, parseFloat($('retStay').value) || 0);
+  const p = R.p, km = v => v >= 1000 ? `${fmt(v / 1000, 1)} км` : `${fmt(v, 0)} м`;
+  const advice = retModeAdvice(R, pct), M = {};
+  const r0 = Array.isArray(wiHourlyVisibilityRows) && wiHourlyVisibilityRows[0];
+  const wHold = r0 ? rowWindAt(r0, getUavHeight()) : 0;
+  const holdPerMin = k => (100 / p.hoverMin) * (1 + 0.02 * Math.max(0, (Number.isFinite(wHold) ? wHold : 0) - 3)) * k;   // % повної ємності за хвилину утримання
+  RET_MODES.forEach(m => {
+    const md = R.modes[m], ev = md.evals[md.bestIdx], k = retModeK(p, m);
+    const s = { ev, md, k };
+    if(ev.feasible){
+      const need = retNeed(ev.best.e, p), have = pct * R.eff;
+      s.req = ev.req; s.margin = pct - ev.req;
+      s.stayMax = Math.max(0, (have - need) / holdPerMin(k));
+      s.afterStay = pct - stayWant * holdPerMin(k) / R.eff;
+      s.afterOk = s.afterStay >= ev.req;
+    }
+    M[m] = s;
+  });
+  const sel = M[advice.mode], ev = sel.ev, mdSel = sel.md;
+  // оновлюємо лінію на карті, якщо змінився рекомендований шлях
+  const drawKey = advice.mode + ':' + mdSel.bestIdx;
+  if(R.shown !== drawKey){ R.shown = drawKey; R.draw = mdSel.evals.map((e, i) => ({ verts: [...e.pa.vertsAP].reverse(), best: i === mdSel.bestIdx })); drawReturnLayer(); }
+
   const bdAP = bearingAndDist(R.A.lat, R.A.lon, R.P.lat, R.P.lon);
   const out = [`<div style="font-weight:700">↩ З точки R: ${km(bdAP.distance)} від А, азимут ${fmt(bdAP.azimuth, 0)}° · заряд ${fmt(pct, 0)}%</div>`];
+  out.push(`<div>🎛 Рекомендовано: <b>${advice.mode === 'atti' ? 'ATTI' : 'Normal'}</b> (${escapeAttr(advice.why)})</div>`);
+
+  // порівняння режимів
+  const rowM = (m, title, cap) => {
+    const s = M[m];
+    if(!s.ev.feasible) return `<tr><td><b>${title}</b> ≤${fmt(cap, 0)}</td><td colspan="4" style="color:#ff9b9b">проти вітру не пробивається</td></tr>`;
+    const d = s.ev.best.det, va = d.reduce((a, x) => a + x.va * x.len, 0) / s.ev.total, gs = d.reduce((a, x) => a + x.gs * x.len, 0) / s.ev.total;
+    const c = s.margin < 0 ? '#ff9b9b' : (s.margin < 10 ? '#f3c969' : 'inherit');
+    return `<tr><td><b>${title}</b> ≤${fmt(cap, 0)}</td><td>${fmt(va, 0)} / ${fmt(gs, 0)} м/с</td><td>${retDur(s.ev.best.t)}</td><td style="color:${c};font-weight:700">${fmt(s.req, 0)}%</td><td>${fmt(s.stayMax, 0)} хв</td></tr>`;
+  };
+  out.push(`<div class="vis-table-wrap" style="margin:4px 0"><table class="vis-table"><thead><tr><th>Режим</th><th>Повітр. / путьова</th><th>Час назад</th><th>Потрібно</th><th>Стояти до</th></tr></thead><tbody>${rowM('normal', 'Normal', p.vmaxN)}${rowM('atti', 'ATTI', p.vmaxA)}</tbody></table></div>`);
+
   if(!ev.feasible){
-    out.push(`<div style="color:#c92a2a"><b>⛔ Проти вітру дрон не пробʼється</b> (вітер ≈ ${fmt(ev.wBase, 0)} м/с на цій висоті сильніший за можливу швидкість дрона ${fmt(p.vmax, 0)} м/с). Шукайте місце для посадки поруч або чекайте стихання вітру.</div>`);
+    out.push(`<div style="color:#c92a2a"><b>⛔ Проти вітру дрон не пробʼється</b> (вітер ≈ ${fmt(ev.wBase, 0)} м/с на цій висоті сильніший за можливу швидкість). Шукайте місце для посадки поруч або чекайте стихання вітру.</div>`);
   } else {
-    const margin = pct - ev.req;
+    const margin = sel.margin;
     const head = margin < 0 ? `<span style="color:#c92a2a"><b>⛔ Не вистачить:</b> потрібно мінімум <b>${fmt(ev.req, 0)}%</b>, у вас ${fmt(pct, 0)}% (бракує ${fmt(-margin, 0)}%)</span>`
       : margin < 10 ? `⚠️ <b>Впритул:</b> потрібно мінімум <b>${fmt(ev.req, 0)}%</b>, запас лише ${fmt(margin, 0)}% — повертайтесь одразу, без зайвих маневрів`
       : `✅ <b>Вистачить:</b> потрібно мінімум <b>${fmt(ev.req, 0)}%</b>, запас ${fmt(margin, 0)}%`;
     out.push(`<div>${head}</div>`);
     if(margin < 0) out.push('<div>⛔ Навіть за оптимальних швидкості та висоти заряду мало: приземляйтесь у найближчому безпечному місці або скоротіть шлях.</div>');
+    // скільки можна стояти
+    const sm = sel.stayMax, want = stayWant;
+    const perMin = fmt(100 / p.hoverMin * (1 + 0.02 * Math.max(0, (Number.isFinite(wHold) ? wHold : 0) - 3)) * sel.k, 1);
+    const hold = `${perMin}% за хвилину${Number.isFinite(wHold) ? `, вітер ${fmt(wHold, 0)} м/с` : ''}`;
+    if(want > 0){
+      const line = sel.afterOk
+        ? `✅ Стояти ${fmt(want, 0)} хв можна: після цього лишиться ≈ ${fmt(sel.afterStay, 0)}% (на повернення потрібно ${fmt(ev.req, 0)}%). Максимум ≈ <b>${fmt(sm, 0)} хв</b>`
+        : `<span style="color:#c92a2a">⛔ ${fmt(want, 0)} хв забагато: після цього лишиться ≈ ${fmt(Math.max(0, sel.afterStay), 0)}%, а на повернення потрібно ${fmt(ev.req, 0)}%</span> — можна не більше <b>${fmt(sm, 0)} хв</b>`;
+      out.push(`<div>⏳ ${line} <span style="color:var(--muted)">(${hold})</span></div>`);
+    } else {
+      out.push(`<div>⏳ Максимум утримання на точці перед поверненням: <b>≈ ${fmt(sm, 0)} хв</b> <span style="color:var(--muted)">(${hold})</span></div>`);
+    }
     const d = ev.best.det;
     const spd = d.length === 1
       ? `летіть <b>${fmt(d[0].va, 0)} м/с</b> (путьова ${fmt(d[0].gs, 0)} м/с${Math.abs(d[0].head) >= 0.5 ? `, вітер ${d[0].head > 0 ? 'зустрічний' : 'попутний'} ${fmt(Math.abs(d[0].head), 1)} м/с` : ''})`
       : d.map((x, i) => `діл.${i + 1}: <b>${fmt(x.va, 0)}</b> (путьова ${fmt(x.gs, 0)})`).join(' · ') + ' м/с';
-    out.push(`<div>🚀 Швидкість: ${spd}; ≈ ${retDur(ev.best.t)}${d.some(x => x.va >= p.vmax - 0.01) ? ' <span style="color:var(--muted)">(на ліміті швидкості)</span>' : ''}</div>`);
+    out.push(`<div>🚀 Назад: ${spd}; ≈ ${retDur(ev.best.t)}${d.some(x => x.va >= retModeVmax(p, advice.mode) - 0.01) ? ' <span style="color:var(--muted)">(на ліміті швидкості режиму)</span>' : ''}</div>`);
     const pa = ev.pa;
     out.push(`<div>⬆ Висота: <b>${fmt(ev.best.h, 0)} м</b> над точкою зльоту (мінімум: рельєф +${fmt(p.clear, 0)} м — ${fmt(pa.minLosAGL, 0)} м, стійкий зв'язок — ${fmt(pa.minFresAGL, 0)} м; вітер там ≈ ${fmt(ev.best.w, 1)} м/с)${ev.best.h > Math.ceil(Math.max(pa.minFresAGL, 0) / 10) * 10 ? ' — вище вигідніше через вітер' : ''}</div>`);
     if(ev.overCeil) out.push(`<div style="color:#c92a2a">⚠️ Для стійкого зв'язку потрібно ${fmt(ev.hBase, 0)} м — вище вашого ліміту ${fmt(p.ceil, 0)} м: зв'язок на частині шляху може обірватись.</div>`);
-    if(R.evals.length > 1){
-      const rt = R.evals[1];
-      const row = (e) => `${e.title}: ${km(e.total)}, ${e.feasible ? `<b>${fmt(e.req, 0)}%</b>, висота ${fmt(e.best.h, 0)} м` : 'не пройти проти вітру'}`;
+    if(mdSel.evals.length > 1){
+      const dir = mdSel.evals[0], rt = mdSel.evals[1];
+      const row = e => `${e.title}: ${km(e.total)}, ${e.feasible ? `<b>${fmt(e.req, 0)}%</b>, висота ${fmt(e.best.h, 0)} м` : 'не пройти проти вітру'}`;
       const diff = dir.req - rt.req;
-      const rec = R.bestIdx === 0 ? `✂ <b>Зрізайте — летіть напряму</b> (економія ≈ ${fmt(rt.req - dir.req, 0)}%)`
+      const rec = mdSel.bestIdx === 0 ? `✂ <b>Зрізайте — летіть напряму</b> (економія ≈ ${fmt(rt.req - dir.req, 0)}%)`
         : Math.abs(diff) < 3 ? `🛣 <b>Шляхи майже рівноцінні</b> (різниця ${fmt(Math.abs(diff), 0)}%) — безпечніше назад по маршруту`
         : `🛣 <b>Краще назад по маршруту</b> (напряму на ${fmt(-diff, 0)}% дорожче або вимагає більшої висоти)`;
       out.push(`<div>${rec}<div style="color:var(--muted);margin-left:14px">${row(dir)}<br>${row(rt)}</div></div>`);
     }
     const effNote = R.tC !== null && R.eff < 0.98 ? ` Через температуру АКБ доступно ≈ ${fmt(R.eff * 100, 0)}% ємності.` : '';
-    // запас дальності вздовж того ж напрямку
-    const kPer = (ev.req - p.land / R.eff) / ev.total;       // % відображеного заряду на метр
+    const kPer = (ev.req - p.land / R.eff) / ev.total;
     const dmax = kPer > 0 ? Math.max(0, (pct - p.land / R.eff) / kPer) : NaN;
     if(Number.isFinite(dmax)) out.push(`<div>↗ При ${fmt(pct, 0)}% ще можна відлетіти від А ≈ <b>${km(dmax)}</b> у цьому напрямку (і повернутись).${effNote}</div>`);
-    const steps = [1000, 2000, 3000, 5000, 8000, 12000, 16000].filter(d => { const need = p.land / R.eff + kPer * d; return need <= 100; }).slice(0, 6);
-    if(steps.length) out.push(`<div style="color:var(--muted)">Орієнтир: мінімальний заряд для повернення з відстані — ${steps.map(d => `${km(d)}: ${fmt(p.land / R.eff + kPer * d, 0)}%`).join(' · ')}</div>`);
+    const steps = [1000, 2000, 3000, 5000, 8000, 12000, 16000].filter(dd => (p.land / R.eff + kPer * dd) <= 100).slice(0, 6);
+    if(steps.length) out.push(`<div style="color:var(--muted)">Орієнтир: мінімальний заряд для повернення з відстані — ${steps.map(dd => `${km(dd)}: ${fmt(p.land / R.eff + kPer * dd, 0)}%`).join(' · ')}</div>`);
   }
+  if(advice.mode === 'atti') out.push('<div style="color:#f3c969">⚠️ ATTI: дрон не тримає позицію й не обходить перешкоди, його зносить вітром; не покладайтесь на авто-RTH (точка дому може стати недійсною) — повертайтесь вручну.</div>');
   const wtxt = R.wind ? `${fmt(R.wind.row.wind, 0)} м/с (10 м), з ${fmt(R.wind.from, 0)}°` : 'вітер невідомий (завантажте погоду) — розраховано без вітру';
-  out.push(`<div style="color:var(--muted);font-size:11.5px">🌬 ${wtxt}${R.tC !== null ? `; 🌡 ${fmt(R.tC, 0)} °C` : ''}. Запас +${fmt(p.cont, 0)}% до витрати та ${fmt(p.land, 0)}% на посадку; модель відкалібрована за даними DJI (зависання 42 хв, політ 49 хв, 35 км). Напрямок вітру на висотах узято як біля землі; дерева й будівлі не враховані.</div>`);
+  out.push(`<div style="color:var(--muted);font-size:11.5px">🌬 ${wtxt}${R.tC !== null ? `; 🌡 ${fmt(R.tC, 0)} °C` : ''}. Запас +${fmt(p.cont, 0)}% до витрати та ${fmt(p.land, 0)}% на посадку; ATTI витрачає ${fmt(p.attiK, 0)}% від Normal. Модель відкалібрована за даними DJI (зависання 42 хв, політ 49 хв, 35 км). Напрямок вітру на висотах узято як біля землі; дерева й будівлі не враховані.</div>`);
   box.innerHTML = out.join('');
 }
 
 function initReturnUi(){
   $('retClearBtn')?.addEventListener('click', clearReturn);
   $('retPct')?.addEventListener('input', () => { saveRet(); renderReturn(); });
+  $('retStay')?.addEventListener('input', () => { saveRet(); renderReturn(); });
   let retTimer = null;
   Object.values(RET_IDS).forEach(id => { const el = $(id); if(el){ const f = () => { saveRet(); clearTimeout(retTimer); retTimer = setTimeout(() => { if(retPoint) planReturn(); }, 400); }; el.addEventListener('input', f); el.addEventListener('change', f); } });
+}
+
+// ===== Моє спостереження: перекриває прогноз і поступово слабшає =====
+const OBS_KEY = 'terrain_obs_v1';
+let wiObs = null;     // {vis, cloud, ts}
+
+function obsWeight(ts){
+  if(!wiObs) return 0;
+  if(Date.now() - wiObs.ts > 8 * 3600e3){ wiObs = null; return 0; }
+  const dt = (ts - wiObs.ts) / 3600e3;
+  if(dt <= 0) return dt > -1 ? 1 : 0;
+  return Math.exp(-dt / 2);
+}
+
+function applyObservation(e, ts){
+  const w = obsWeight(ts);
+  if(!w) return e;
+  const out = { ...e, reasons: [...e.reasons], observed: w >= 0.5 };
+  if(Number.isFinite(wiObs.vis) && wiObs.vis > 0){
+    const b = Number.isFinite(e.v) ? e.v : 10000;
+    out.v = Math.exp(w * Math.log(wiObs.vis) + (1 - w) * Math.log(b));
+    if(w >= 0.5) out.reasons.unshift(`ваше спостереження: ${fmt(wiObs.vis, 0)} м`);
+  }
+  if(Number.isFinite(wiObs.cloud) && wiObs.cloud >= 0){
+    const b = Number.isFinite(e.cloudBase) ? e.cloudBase : 500;
+    out.cloudBase = Math.round(w * wiObs.cloud + (1 - w) * b);
+    if(w >= 0.5) out.cloudLow = 100;
+  }
+  return out;
+}
+
+function obsInfoText(){
+  if(!wiObs || Date.now() - wiObs.ts > 8 * 3600e3) return 'Не задано: розрахунок за прогнозом і вологістю. Введіть, що бачите на місці, і воно має перевагу над моделлю.';
+  const t = new Date(wiObs.ts).toLocaleTimeString('uk-UA', { hour: '2-digit', minute: '2-digit' });
+  const parts = [];
+  if(Number.isFinite(wiObs.vis)) parts.push(`видимість ${fmt(wiObs.vis, 0)} м`);
+  if(Number.isFinite(wiObs.cloud)) parts.push(wiObs.cloud <= 0 ? 'туман/хмари до землі' : `хмари з ${fmt(wiObs.cloud, 0)} м`);
+  return `Враховано (${t}): ${parts.join(', ')}. Діє на найближчі години, поступово слабшаючи до прогнозу (≈ 8 год).`;
+}
+
+function applyObsFromUi(){
+  const v = parseFloat(String($('wiObsVis').value).replace(',', '.')), c = parseFloat(String($('wiObsCloud').value).replace(',', '.'));
+  if(!Number.isFinite(v) && !Number.isFinite(c)){ wiObs = null; }
+  else wiObs = { vis: Number.isFinite(v) ? v : NaN, cloud: Number.isFinite(c) ? c : NaN, ts: Date.now() };
+  try { localStorage.setItem(OBS_KEY, JSON.stringify(wiObs)); } catch {}
+  $('wiObsInfo').textContent = obsInfoText();
+  if(Array.isArray(wiHourlyVisibilityRows) && wiHourlyVisibilityRows.length) renderHourlyVisibilityTable();
+}
+
+function initObsUi(){
+  try {
+    const o = JSON.parse(localStorage.getItem(OBS_KEY) || 'null');
+    if(o && Date.now() - o.ts < 8 * 3600e3){ wiObs = o; if(Number.isFinite(o.vis)) $('wiObsVis').value = o.vis; if(Number.isFinite(o.cloud)) $('wiObsCloud').value = o.cloud; }
+  } catch {}
+  $('wiObsInfo').textContent = obsInfoText();
+  $('wiObsApply')?.addEventListener('click', applyObsFromUi);
+  $('wiObsClear')?.addEventListener('click', () => { $('wiObsVis').value = ''; $('wiObsCloud').value = ''; applyObsFromUi(); });
 }
 
 function visText(v){
@@ -4443,7 +4611,7 @@ function visText(v){
 
 function assessVisRow(row){
   const spread = (Number.isFinite(row.temp) && Number.isFinite(row.dew)) ? row.temp - row.dew : NaN;
-  const eff = effectiveVisibility({ visM: row.visM, wmo: row.wmo, precip: row.precip, temp: row.temp, rh: row.rh, spread, wind: row.wind, cloudLow: row.cloudLow });
+  const eff = applyObservation(effectiveVisibility({ visM: row.visM, wmo: row.wmo, precip: row.precip, temp: row.temp, rh: row.rh, spread, wind: row.wind, cloudLow: row.cloudLow }), row.ts);
   const status = classifyFlightVisibility(eff.v, row.wmo, row.precip, { cloudBase: eff.cloudBase, cloudLow: eff.cloudLow, rh: row.rh, estimated: eff.estimated });
   return { eff, status, rank: status.cls === 'bad' ? 2 : (status.cls === 'warn' ? 1 : 0) };
 }
@@ -4497,7 +4665,7 @@ function renderHourlyVisibilityTable(){
     const parts = [...e.reasons];
     if(Number.isFinite(row.precip) && row.precip > 0.05 && !parts.some(p => /дощ|мряка|сніг|злива|гроза|опади/.test(p))) parts.push(`${decodePrecipType(row.wmo, row.precip).toLowerCase()}`);
     if(Number.isFinite(row.precip) && row.precip > 0.05) parts.push(`${fmt(row.precip, 1)} мм/год`);
-    if(Number.isFinite(e.cloudBase) && e.cloudBase < 400 && (e.cloudLow === null ? row.rh >= 93 : e.cloudLow >= 50)) parts.push(`хмари ~${fmt(e.cloudBase, 0)} м`);
+    if(Number.isFinite(e.cloudBase) && e.cloudBase < 400 && (e.cloudLow === null ? row.rh >= 93 : e.cloudLow >= 50)) parts.push(e.cloudBase < 10 ? 'хмари/туман до землі' : `хмари ~${fmt(e.cloudBase, 0)} м`);
     if(Number.isFinite(row.rh) && row.rh >= 85) parts.push(`вологість ${fmt(row.rh, 0)}%`);
     if(!parts.length) parts.push('без опадів, ясно');
     const timeLabel = String(row.time || '').slice(11, 16);
