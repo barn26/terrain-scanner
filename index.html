@@ -269,7 +269,7 @@ footer{text-align:center;color:var(--muted);font-size:11px;padding:18px 4px;line
 <header>
   <div style="display:flex;align-items:baseline;justify-content:space-between;gap:8px;flex-wrap:wrap">
     <h1>◉ TERRAIN SCANNER PRO</h1>
-    <button type="button" id="verBtn" class="ver-chip" title="Поточна версія v2.63 · 26.12.2026">Історія версій TERRAIN SCANNER PRO</button>
+    <button type="button" id="verBtn" class="ver-chip" title="Поточна версія v2.65 · 26.12.2026">Історія версій TERRAIN SCANNER PRO</button>
   </div>
   <div class="sub">Viewshed + 60% Френель · 360° · Пошук НП · Гібрид (вулиці + супутник) · Вітер, опади, туман, видимість для польоту</div>
 </header>
@@ -357,6 +357,36 @@ footer{text-align:center;color:var(--muted);font-size:11px;padding:18px 4px;line
         <div><label for="retCeil">Стеля висоти повернення, м</label><input id="retCeil" type="number" min="20" step="any" value="120"></div>
       </div>
     </details>
+  </div>
+
+  <div class="canvas-wrap" id="planPanel" style="margin-top:10px">
+    <div class="k" style="margin-bottom:6px">📋 План до зльоту: маршрут і цілі «стояти N хв»</div>
+    <div class="grid">
+      <div><label for="planScout">Швидкість розвідки (путьова), м/с</label><input id="planScout" type="number" min="2" step="any" value="8" inputmode="numeric"></div>
+    </div>
+    <div id="planStops" style="display:flex;flex-wrap:wrap;gap:8px 16px;margin:8px 0"></div>
+    <button type="button" class="small-btn" id="planCalcBtn">📋 Розрахувати план</button>
+    <div id="planResult" class="note" style="margin:8px 0;line-height:1.6;font-size:12.5px">Задайте Ціль Б (і за потреби точки маршруту), вкажіть, скільки хвилин стояти на кожній цілі, і натисніть «Розрахувати план». Програма скаже, з якого заряду стартувати і при якому заряді вилітати назад з кожної точки.</div>
+  </div>
+
+  <div class="canvas-wrap" id="navPanel" style="margin-top:10px">
+    <div class="k" style="margin-bottom:6px">🧭 Навігація без GNSS: курс на ціль (якщо заблукали, темно, погана видимість)</div>
+    <div class="grid">
+      <div><label for="navTo">Куди: MGRS цілі (порожньо = додому, А)</label><input id="navTo" type="text" placeholder="37U CR 82994 75375" autocomplete="off"></div>
+      <div><label for="navFromSel">Де я (відправна точка)</label>
+        <select id="navFromSel"><option value="A" selected>Точка А (старт)</option><option value="R">Точка R на карті</option><option value="MGRS">Відома точка (MGRS)</option></select></div>
+      <div><label for="navFromMgrs">Відома точка, MGRS</label><input id="navFromMgrs" type="text" placeholder="37U CR 80000 70000" autocomplete="off"></div>
+      <div><label for="navDecl">Магнітне схилення, ° (схід +)</label><input id="navDecl" type="number" step="any" value="8" inputmode="decimal"></div>
+    </div>
+    <div style="font-size:12.5px;margin:8px 0 2px"><b>Де я за оцінкою польоту</b> (від відправної точки): ділянки «курс, швидкість, час». Порожньо — рахується прямо з відправної точки.</div>
+    <div id="navLegs"></div>
+    <label style="display:flex;align-items:center;gap:6px;font-size:12.5px;margin:4px 0"><input type="checkbox" id="navAir" style="width:auto"> швидкість повітряна: додати знос вітром із прогнозу (інакше це путьова за екраном)</label>
+    <div style="display:flex;gap:8px;flex-wrap:wrap;margin:6px 0">
+      <button type="button" class="small-btn" id="navAddLeg">+ ділянка польоту</button>
+      <button type="button" class="small-btn" id="navCalc">🧭 Розрахувати курс</button>
+      <button type="button" class="small-btn hidden" id="navUseR">📍 Взяти оцінену позицію як точку R</button>
+    </div>
+    <div id="navResult" class="note" style="margin:8px 0;line-height:1.6;font-size:12.5px">Введіть MGRS цілі (або залиште порожнім, щоб летіти додому) і натисніть «Розрахувати курс». Якщо не знаєте, де ви, додайте ділянки польоту від відомої точки: курс, швидкість, хвилини.</div>
   </div>
 
   <div class="prof-leg" style="margin-top:8px">
@@ -666,14 +696,32 @@ footer{text-align:center;color:var(--muted);font-size:11px;padding:18px 4px;line
       <h3 id="verModalTitle">Історія версій TERRAIN SCANNER PRO</h3>
       <button type="button" id="verCloseBtn" class="ver-close-btn">✕ Закрити</button>
     </div>
-    <div style="font-size:12px;margin:6px 0 10px;color:var(--muted)">Ви використовуєте: <b id="verCurrent" style="color:var(--accent)">v2.63 · 26.12.2026</b></div>
+    <div style="font-size:12px;margin:6px 0 10px;color:var(--muted)">Ви використовуєте: <b id="verCurrent" style="color:var(--accent)">v2.65 · 26.12.2026</b></div>
     <div style="display:flex;gap:8px;flex-wrap:wrap;margin-bottom:10px">
       <button type="button" class="small-btn" id="verCheckBtn">🔄 Перевірити оновлення</button>
       <button type="button" class="small-btn" id="verForceBtn">🧹 Оновити примусово (очистити кеш)</button>
     </div>
     <div class="ver-entry" style="border-color:rgba(69,198,176,.5)">
       <div class="ver-entry-top">
-        <span class="ver-entry-title">v2.63 <span class="badge ok">поточна</span></span>
+        <span class="ver-entry-title">v2.65 <span class="badge ok">поточна</span></span>
+        <span class="ver-entry-date">26.12.2026</span>
+      </div>
+      <ul>
+        <li><b>Навігація без GNSS</b>: курс (істинний і магнітний) на ціль за MGRS або додому; оцінка своєї позиції за ділянками польоту (курс, швидкість, хвилини); поправка на знос вітром в ATTI, відстань, час, потрібний заряд, мінімальна висота над рельєфом; позначки на карті.</li>
+      </ul>
+    </div>
+    <div class="ver-entry">
+      <div class="ver-entry-top">
+        <span class="ver-entry-title">v2.64</span>
+        <span class="ver-entry-date">26.12.2026</span>
+      </div>
+      <ul>
+        <li><b>План до зльоту</b>: маршрут із цілями «стояти N хв», швидкість розвідки (путьова). Програма рахує, з якого заряду стартувати, заряд на прибутті в кожну точку та поріг «вилітати назад при ≥ X%» (повернення в Normal і в ATTI).</li>
+      </ul>
+    </div>
+    <div class="ver-entry">
+      <div class="ver-entry-top">
+        <span class="ver-entry-title">v2.63</span>
         <span class="ver-entry-date">26.12.2026</span>
       </div>
       <ul>
@@ -983,8 +1031,8 @@ function getUavHeight(){
   return (Number.isFinite(v) && v >= 0) ? v : 50;
 }
 
-const APP_VERSION = 'v2.63';
-const APP_STAMP = 'v2.63 · 26.12.2026';
+const APP_VERSION = 'v2.65';
+const APP_STAMP = 'v2.65 · 26.12.2026';
 
 async function hardReload(){
   try { const regs = await navigator.serviceWorker.getRegistrations(); await Promise.all(regs.map(r => r.unregister())); } catch {}
@@ -2259,6 +2307,7 @@ function abInfoHtml(){
 
 function updateFlightLabelOnMap(){
   try { renderBatteryBox(); } catch {}
+  try { renderPlanInputs(); } catch {}
   document.querySelectorAll('.ab-info').forEach(el => { el.innerHTML = abInfoHtml(); });
 }
 
@@ -2378,6 +2427,7 @@ function initMap(){
   }, true);
   initReturnUi();
   initObsUi();
+  initNavUi();
   restoreReturn();
 }
 
@@ -2577,7 +2627,7 @@ async function buildRouteProfile(){
     const B = verts[verts.length - 1], bd = bearingAndDist(A.lat, A.lon, B.lat, B.lon);
     const horizonKm = calcRadioHorizonKm(obsH, tgtH);
 
-    targetPoint = { lat: B.lat, lon: B.lon, elev: res.samples[res.samples.length - 1].z };
+    targetPoint = { lat: B.lat, lon: B.lon, elev: res.samples[res.samples.length - 1].z, stay: targetPoint ? targetPoint.stay : 0 };
     activeProfileData = { mode: 'p2p', route: true, samples: res.samples, maxDist: total, azimuth: bd.azimuth,
       blocked: res.blocked, fresnelBlocked: res.fresnelBlocked, obsElev: res.obsElev, endElev: res.endElev, maxFresnelR: 0 };
     lastFlightTrackInfo = { needRelay: res.needRelay, hoverAGL: res.hoverAGL, droneUp: res.droneUp, tgtH, obsH, horizonKm,
@@ -2741,7 +2791,7 @@ function drawRouteEditors(){
   routePts.forEach((pt, i) => {
     const m = L.marker([pt.lat, pt.lon], { draggable: true, icon: routeIcon(String(i + 1), false), zIndexOffset: 500 }).addTo(routeEditLayer);
     m.bindPopup(`<b>Точка маршруту ${i + 1}</b><br><button type="button" style="margin-top:6px;padding:6px 10px" onclick="removeRoutePoint(${i})">🗑 Видалити точку</button>`);
-    bind(m, p => verts.map((v, k) => k === i + 1 ? p : v), p => { routePts[i] = p; afterRouteEdit(); });
+    bind(m, p => verts.map((v, k) => k === i + 1 ? p : v), p => { routePts[i] = { ...routePts[i], ...p }; afterRouteEdit(); });
   });
 }
 
@@ -3166,7 +3216,7 @@ async function setTargetAndBuildProfile(lat, lon, keepRoute = false){
       return {t: p.t, dist: d1, z, lat: p.lat, lon: p.lon, los, fresLow, losOk, fresOk};
     });
 
-    targetPoint = {lat, lon, elev: elevs[numSamples - 1]};
+    targetPoint = {lat, lon, elev: elevs[numSamples - 1], stay: keepRoute && targetPoint ? targetPoint.stay : 0};
     activeProfileData = { mode: 'p2p', samples, maxDist: totalDist, azimuth: bd.azimuth, blocked, fresnelBlocked, obsElev, endElev, maxFresnelR };
 
     $('clearTargetBtn').classList.remove('hidden');
@@ -4540,7 +4590,320 @@ function renderReturn(){
   box.innerHTML = out.join('');
 }
 
+// ===== ПЛАН ДО ЗЛЬОТУ: маршрут + цілі «стояти N хв» =====
+let planSeq = 0, planOn = false, planTimer = null, planSig = '';
+
+function planStops(){
+  const out = routePts.map((p, i) => ({ name: `т.${i + 1}`, lat: p.lat, lon: p.lon, stay: p.stay || 0, ref: p }));
+  if(targetPoint) out.push({ name: 'Б', lat: targetPoint.lat, lon: targetPoint.lon, stay: targetPoint.stay || 0, ref: targetPoint });
+  return out;
+}
+
+function setStopStay(k, minutes){
+  const st = planStops();
+  if(!st[k]) return;
+  st[k].ref.stay = Math.max(0, Number.isFinite(minutes) ? minutes : 0);
+  try { saveLocalState(); } catch {}
+  planSchedule();
+}
+
+function renderPlanInputs(){
+  const box = $('planStops');
+  if(!box) return;
+  const st = planStops();
+  const sig = st.map(s => `${s.name}:${s.lat.toFixed(5)},${s.lon.toFixed(5)}`).join('|');
+  if(sig === planSig) return;
+  planSig = sig;
+  if(!st.length){ box.innerHTML = '<span style="color:var(--muted)">Спершу задайте Ціль Б (і за потреби точки маршруту) на карті.</span>'; return; }
+  box.innerHTML = st.map((s, i) => `<label style="display:flex;align-items:center;gap:6px;font-size:12.5px"><b style="min-width:34px">${s.name}</b> стояти <input type="number" min="0" step="1" value="${s.stay}" data-stop="${i}" style="width:72px" inputmode="numeric"> хв</label>`).join('');
+  box.querySelectorAll('input').forEach(el => el.addEventListener('input', () => setStopStay(+el.dataset.stop, parseFloat(el.value))));
+}
+
+function planSchedule(){
+  clearTimeout(planTimer);
+  if(!planOn) return;
+  planTimer = setTimeout(planMission, 500);
+}
+
+// режим «туди»: вночі й при поганій видимості — ATTI, інакше Normal
+function retOutMode(){
+  const r0 = Array.isArray(wiHourlyVisibilityRows) && wiHourlyVisibilityRows[0];
+  const night = wiSun ? lightState(sunAltDeg(Date.now(), wiSun.lat, wiSun.lon)) !== 'day' : false;
+  const badVis = r0 ? assessVisRow(r0).status.cls === 'bad' : false;
+  return (night || badVis) ? 'atti' : 'normal';
+}
+
+const retHoldPerMin = (p, w, k) => (100 / p.hoverMin) * (1 + 0.02 * Math.max(0, (Number.isFinite(w) ? w : 0) - 3)) * k;
+
+async function planMission(){
+  const box = $('planResult');
+  if(!box) return;
+  const st = planStops();
+  if(!targetPoint || !st.length){ box.innerHTML = 'Спершу задайте Ціль Б на карті (за потреби додайте точки маршруту).'; return; }
+  const seq = ++planSeq;
+  box.innerHTML = '⏳ Розрахунок плану…';
+  try {
+    const p = retParams();
+    let A; try { A = routeStart(); } catch { throw new Error('спершу поставте Спостерігача (А)'); }
+    const vs = Math.max(2, parseFloat($('planScout').value) || 8);
+    const wind = retWind(), r0 = Array.isArray(wiHourlyVisibilityRows) && wiHourlyVisibilityRows[0];
+    const tC = r0 && Number.isFinite(r0.temp) ? r0.temp : null;
+    const eff = tC === null ? 1 : battEstimate(tC, 0).warm;
+    const H = getUavHeight(), w = wind ? rowWindAt(wind.row, H) : 0, from = wind ? wind.from : 0, wv = Number.isFinite(w) ? w : 0;
+    const outMode = retOutMode(), kOut = retModeK(p, outMode), vcap = retModeVmax(p, outMode);
+    const hold = retHoldPerMin(p, wv, kOut), pctS = 100 / (p.hoverMin * 60);
+    const verts = [A, ...st.map(s => ({ lat: s.lat, lon: s.lon }))];
+    const legs = routeLegs(verts);
+
+    let cumT = 0, cumE = 0, cumStayE = 0, cumD = 0, stayMin = 0, capWarn = false;
+    const rows = [];
+    for(let i = 0; i < st.length; i++){
+      const leg = legs[i], tr = leg.az * Math.PI / 180, wto = (from + 180) * Math.PI / 180;
+      const va = Math.hypot(vs * Math.sin(tr) - wv * Math.sin(wto), vs * Math.cos(tr) - wv * Math.cos(wto));
+      if(va > vcap + 1e-6) capWarn = true;
+      const t = leg.len / vs;
+      cumT += t; cumD += leg.len; cumE += kOut * pctS * retPower(va) * t;
+      // повернення з цієї точки: назад по маршруту та напряму, обидва режими
+      const cands = [{ verts: [A, ...st.slice(0, i + 1).map(s => ({ lat: s.lat, lon: s.lon }))] }];
+      if(i > 0) cands.push({ verts: [A, { lat: st[i].lat, lon: st[i].lon }] });
+      const pas = [];
+      for(const c of cands){ pas.push(await analyzeReturnPath(c.verts, p)); if(seq !== planSeq) return; }
+      const ret = {};
+      RET_MODES.forEach(m => {
+        const evs = pas.map(pa => evalReturnPath(pa, wind, p, m)).filter(e => e.feasible);
+        if(!evs.length){ ret[m] = null; return; }
+        const b = evs.reduce((a, e) => e.best.e < a.best.e ? e : a);
+        ret[m] = { need: retNeed(b.best.e, p), t: b.best.t, h: b.best.h, total: b.total };
+      });
+      const stay = st[i].stay;
+      const stayE = stay * hold;
+      rows.push({ s: st[i], d: cumD, tArr: cumT + stayMin * 60, E: cumE, preStay: cumStayE, stay, stayE, ret });
+      cumStayE += stayE; stayMin += stay;
+    }
+    // потрібний стартовий заряд для кожного режиму повернення
+    const startNeed = {};
+    RET_MODES.forEach(m => {
+      let S = 0, ok = true;
+      rows.forEach(r => { if(!r.ret[m]){ ok = false; return; } S = Math.max(S, (r.E + r.preStay + r.stayE + r.ret[m].need) / eff); });
+      startNeed[m] = ok ? S : null;
+    });
+    const last = rows[rows.length - 1];
+    const km = v => v >= 1000 ? `${fmt(v / 1000, 1)} км` : `${fmt(v, 0)} м`;
+    const out = [];
+    const modeTxt = outMode === 'atti' ? 'ATTI (ніч/видимість)' : 'Normal';
+    out.push(`<div style="font-weight:700">📋 План: ${km(cumD)} туди, розвідка ${fmt(vs, 0)} м/с (путьова), режим туди — ${modeTxt}</div>`);
+    const sn = startNeed.normal, sa = startNeed.atti;
+    const fmtS = v => v === null ? '—' : `${fmt(v, 0)}%`;
+    const worst = sn === null ? sa : sn;
+    const verdict = worst === null ? `<span style="color:#c92a2a"><b>⛔ Проти вітру назад не пробитись</b> на частині маршруту</span>`
+      : worst > 100 ? `<span style="color:#c92a2a"><b>⛔ Не вкладається:</b> потрібно ≈ ${fmt(worst, 0)}% (понад 100%). Скоротіть стояння приблизно на ${fmt((worst - 100) * eff / hold, 0)} хв або маршрут</span>`
+      : worst > 90 ? `⚠️ <b>Старт: не менше ${fmt(worst, 0)}%</b> — майже повний заряд` : `✅ <b>Старт: не менше ${fmt(worst, 0)}%</b>`;
+    out.push(`<div>${verdict} <span style="color:var(--muted)">(повернення в Normal: ${fmtS(sn)}, в ATTI: ${fmtS(sa)})</span></div>`);
+    out.push(`<div>⏱ Туди ≈ ${retDur(cumT)}, стояння ${fmt(stayMin, 0)} хв${last.ret.normal ? `, назад з Б ≈ ${retDur(last.ret.normal.t)} (Normal)` : ''}${last.ret.atti ? ` / ${retDur(last.ret.atti.t)} (ATTI)` : ''}</div>`);
+    const base = Number.isFinite(sn) ? sn : (Number.isFinite(sa) ? sa : 100);
+    const S0 = Math.min(100, Math.max(base, 0));
+    const trs = rows.map(r => {
+      const arr = S0 - (r.E + r.preStay) / eff;
+      const leave = r.ret.normal ? r.ret.normal.need / eff : (r.ret.atti ? r.ret.atti.need / eff : NaN);
+      const leaveA = r.ret.atti ? r.ret.atti.need / eff : NaN;
+      return `<tr><td><b>${r.s.name}</b></td><td>${km(r.d)}</td><td>${fmt(r.tArr / 60, 0)} хв</td><td>${fmt(r.stay, 0)} хв</td><td>${fmt(arr, 0)}%</td><td><b>${Number.isFinite(leave) ? fmt(leave, 0) + '%' : '—'}</b>${Number.isFinite(leaveA) ? ` <span style="color:var(--muted)">(ATTI ${fmt(leaveA, 0)}%)</span>` : ''}</td></tr>`;
+    }).join('');
+    out.push(`<div class="vis-table-wrap" style="margin:4px 0"><table class="vis-table"><thead><tr><th>Точка</th><th>Від А</th><th>Прибуття</th><th>Стояти</th><th>Заряд на прибутті</th><th>Вилітати назад при ≥</th></tr></thead><tbody>${trs}</tbody></table></div>`);
+    out.push(`<div style="color:var(--muted);font-size:11.5px">«Заряд на прибутті» розраховано для старту з ${fmt(S0, 0)}%. Поріг «вилітати назад при ≥» уже включає запас +${fmt(p.cont, 0)}% і ${fmt(p.land, 0)}% на посадку. Утримання ${fmt(hold, 1)}% за хвилину (вітер ${fmt(wv, 0)} м/с). Набір висоти й дерева/будівлі не враховані.${capWarn ? ' <span style="color:#f3c969">⚠️ Швидкість розвідки проти вітру вимагає більшої повітряної швидкості, ніж дозволяє режим — реальна буде меншою.</span>' : ''}</div>`);
+    box.innerHTML = out.join('');
+  } catch (e) {
+    if(seq !== planSeq) return;
+    box.innerHTML = `<span style="color:#c92a2a">Не вдалося розрахувати план: ${escapeAttr(e.message)}</span>`;
+  }
+}
+
+// ===== НАВІГАЦІЯ БЕЗ GNSS: курс на ціль, оцінка позиції за польотом =====
+const NAV_KEY = 'terrain_nav_v1';
+let navLegs = [], navLayer = null, navEst = null, navSeq = 0, navOn = false, navDeclEdited = false;
+
+function navDest(lat, lon, brg, dist){
+  const d = dist / R_EARTH, b = brg * Math.PI / 180, p1 = lat * Math.PI / 180, l1 = lon * Math.PI / 180;
+  const p2 = Math.asin(Math.sin(p1) * Math.cos(d) + Math.cos(p1) * Math.sin(d) * Math.cos(b));
+  const l2 = l1 + Math.atan2(Math.sin(b) * Math.sin(d) * Math.cos(p1), Math.cos(d) - Math.sin(p1) * Math.sin(p2));
+  return { lat: p2 * 180 / Math.PI, lon: ((l2 * 180 / Math.PI + 540) % 360) - 180 };
+}
+
+// орієнтовне магнітне схилення, ° (схід +) для України; поза нею — невідоме
+function navDeclFor(lat, lon){
+  return (lat >= 43 && lat <= 53 && lon >= 21 && lon <= 41) ? +(6 + (lon - 24) * 0.2).toFixed(1) : null;
+}
+
+const navDeg = v => String(Math.round(((v % 360) + 360) % 360) % 360).padStart(3, '0') + '°';
+
+function navFromPoint(){
+  const sel = $('navFromSel').value;
+  if(sel === 'R'){
+    if(!retPoint) throw new Error('точка R не задана на карті («↩ Клік = Точка повернення»)');
+    return { lat: retPoint.lat, lon: retPoint.lon, label: 'точка R' };
+  }
+  if(sel === 'MGRS'){
+    const t = $('navFromMgrs').value.trim();
+    if(!t) throw new Error('введіть MGRS відомої точки');
+    return { ...mgrsToLatLon(t), label: 'відома точка' };
+  }
+  let A; try { A = routeStart(); } catch { throw new Error('спершу поставте Спостерігача (А)'); }
+  return { lat: A.lat, lon: A.lon, label: 'А (старт)' };
+}
+
+function navReadLegs(){
+  return navLegs.map(l => ({ hdg: parseFloat(l.hdg), spd: parseFloat(l.spd), min: parseFloat(l.min) }))
+    .filter(l => Number.isFinite(l.hdg) && Number.isFinite(l.spd) && Number.isFinite(l.min) && l.spd > 0 && l.min > 0);
+}
+
+function renderNavLegs(){
+  const box = $('navLegs');
+  if(!box) return;
+  box.innerHTML = navLegs.map((l, i) => `<div style="display:flex;gap:6px;align-items:center;flex-wrap:wrap;margin:4px 0;font-size:12.5px">
+    <b style="min-width:20px">${i + 1}.</b>
+    курс <input type="number" step="any" value="${l.hdg ?? ''}" data-nl="${i}" data-k="hdg" style="width:70px" inputmode="numeric">°
+    швидкість <input type="number" step="any" value="${l.spd ?? ''}" data-nl="${i}" data-k="spd" style="width:62px" inputmode="numeric"> м/с
+    час <input type="number" step="any" value="${l.min ?? ''}" data-nl="${i}" data-k="min" style="width:62px" inputmode="numeric"> хв
+    <button type="button" class="small-btn" data-nd="${i}">✕</button></div>`).join('');
+  box.querySelectorAll('input').forEach(el => el.addEventListener('input', () => { navLegs[+el.dataset.nl][el.dataset.k] = el.value; navSave(); navSchedule(); }));
+  box.querySelectorAll('button').forEach(el => el.addEventListener('click', () => { navLegs.splice(+el.dataset.nd, 1); renderNavLegs(); navSave(); navSchedule(); }));
+}
+
+function navSave(){
+  try {
+    localStorage.setItem(NAV_KEY, JSON.stringify({ legs: navLegs, to: $('navTo').value, sel: $('navFromSel').value, from: $('navFromMgrs').value, decl: $('navDecl').value, air: $('navAir').checked, declEdited: navDeclEdited }));
+  } catch {}
+}
+
+let navTimer = null;
+function navSchedule(){ clearTimeout(navTimer); if(navOn) navTimer = setTimeout(navCompute, 500); }
+
+function navDrawLayer(P, T, errR, home){
+  if(!map) return;
+  if(!navLayer) navLayer = L.layerGroup().addTo(map);
+  navLayer.clearLayers();
+  if(!P) return;
+  const dot = (txt, col) => L.divIcon({ className: '', iconSize: [28, 28], iconAnchor: [14, 14],
+    html: `<div style="width:28px;height:28px;display:flex;align-items:center;justify-content:center"><div style="width:20px;height:20px;border-radius:50%;background:${col};border:2px solid #0b1220;color:#0b1220;font:800 11px system-ui;display:flex;align-items:center;justify-content:center">${txt}</div></div>` });
+  L.marker([P.lat, P.lon], { icon: dot('Я', '#5bc0eb'), zIndexOffset: 650, interactive: false }).addTo(navLayer);
+  if(errR > 30) L.circle([P.lat, P.lon], { radius: errR, color: '#5bc0eb', weight: 1, dashArray: '4,4', fillOpacity: 0.08, interactive: false }).addTo(navLayer);
+  L.polyline([[P.lat, P.lon], [T.lat, T.lon]], { color: '#5bc0eb', weight: 3, dashArray: '8,6', interactive: false }).addTo(navLayer);
+  if(!home) L.marker([T.lat, T.lon], { icon: dot('✚', '#f3c969'), zIndexOffset: 640, interactive: false }).addTo(navLayer);
+}
+
+async function navCompute(){
+  const box = $('navResult');
+  if(!box) return;
+  const seq = ++navSeq;
+  navSave();
+  box.innerHTML = '⏳ Розрахунок…';
+  try {
+    const p = retParams();
+    let A = null; try { A = routeStart(); } catch {}
+    // куди
+    const toTxt = $('navTo').value.trim();
+    let T, home = false;
+    if(toTxt){ T = { ...mgrsToLatLon(toTxt), label: 'ціль' }; }
+    else { if(!A) throw new Error('спершу поставте Спостерігача (А) або введіть MGRS цілі'); T = { lat: A.lat, lon: A.lon, label: 'додому (А)' }; home = true; }
+    // де я
+    let P = navFromPoint();
+    const wind = retWind(), H = getUavHeight();
+    const w = wind ? rowWindAt(wind.row, H) : 0, wv = Number.isFinite(w) ? w : 0, from = wind ? wind.from : 0;
+    const legs = navReadLegs();
+    let flown = 0;
+    if(legs.length){
+      const air = $('navAir').checked;
+      legs.forEach(l => {
+        let vx = l.spd * Math.sin(l.hdg * Math.PI / 180), vy = l.spd * Math.cos(l.hdg * Math.PI / 180);
+        if(air && wind){ const wt = (from + 180) * Math.PI / 180; vx += wv * Math.sin(wt); vy += wv * Math.cos(wt); }
+        const sp = Math.hypot(vx, vy), d = sp * l.min * 60, brg = (Math.atan2(vx, vy) * 180 / Math.PI + 360) % 360;
+        const np = navDest(P.lat, P.lon, brg, d);
+        P = { lat: np.lat, lon: np.lon, label: 'оцінка за польотом' }; flown += d;
+      });
+    }
+    const errR = legs.length ? flown * ($('navAir').checked ? 0.2 : 0.12) + 40 : 0;
+    const bd = bearingAndDist(P.lat, P.lon, T.lat, T.lon), dist = bd.distance, trueAz = bd.azimuth;
+    // магнітне схилення
+    if(!navDeclEdited){ const d = navDeclFor(P.lat, P.lon); if(d !== null) $('navDecl').value = d; }
+    const decl = parseFloat($('navDecl').value) || 0;
+    const r0 = Array.isArray(wiHourlyVisibilityRows) && wiHourlyVisibilityRows[0];
+    const tC = r0 && Number.isFinite(r0.temp) ? r0.temp : null;
+    const eff = tC === null ? 1 : battEstimate(tC, 0).warm;
+    const km = v => v >= 1000 ? `${fmt(v / 1000, 2)} км` : `${fmt(v, 0)} м`;
+    const out = [];
+    out.push(`<div style="font-weight:700">🧭 ${home ? 'Додому (А)' : 'На ціль'}: ${km(dist)}</div>`);
+    out.push(`<div>📍 Ви (${escapeAttr(P.label)}): <b>${escapeAttr(latLonToMgrs(P.lat, P.lon))}</b>${errR ? ` ± ${km(errR)}` : ''}${!home ? ` · ціль: ${escapeAttr(latLonToMgrs(T.lat, T.lon))}` : ''}</div>`);
+    out.push(`<div style="font-size:15px">➡ <b>Курс: ${navDeg(trueAz)} істинний</b> · <b>${navDeg(trueAz - decl)} магнітний</b> <span style="color:var(--muted);font-size:11.5px">(схилення ${decl >= 0 ? '+' : ''}${fmt(decl, 1)}° E)</span></div>`);
+    if(dist < 30){ out.push('<div>Ви майже на місці.</div>'); }
+    else {
+      const modes = {};
+      RET_MODES.forEach(m => { modes[m] = retLegBest(dist, trueAz, wv, from, p, m); });
+      const m = modes.atti || modes.normal, mname = modes.atti ? 'ATTI' : 'Normal';
+      const wc = wv * Math.sin((from - trueAz) * Math.PI / 180);
+      if(m){
+        const crab = Math.asin(Math.max(-1, Math.min(1, wc / m.va))) * 180 / Math.PI, hd = trueAz + crab;
+        if(wv >= 1.5 && Math.abs(crab) >= 1){
+          out.push(`<div>🌬 Вітер ${fmt(wv, 0)} м/с з ${navDeg(from)}: в ATTI дрон зноситиме ${crab > 0 ? 'ліворуч' : 'праворуч'} ≈ ${fmt(Math.abs(crab), 0)}°, тож <b>тримайте ніс на ${navDeg(hd)} істинний / ${navDeg(hd - decl)} магнітний</b> (в Normal з GNSS знос компенсується сам).</div>`);
+        } else out.push(`<div>🌬 Вітер слабкий або майже вздовж курсу: поправка на знос незначна.</div>`);
+        const mm = [`${mname}: <b>${fmt(m.va, 0)} м/с</b> повітряних (путьова ${fmt(m.gs, 0)} м/с) ≈ <b>${retDur(m.t)}</b>, заряду потрібно ≈ ${fmt(retRequired(m.e, eff, p), 0)}%`];
+        if(modes.atti && modes.normal) mm.push(`Normal: ${fmt(modes.normal.va, 0)} м/с (путьова ${fmt(modes.normal.gs, 0)}) ≈ ${retDur(modes.normal.t)}, ≈ ${fmt(retRequired(modes.normal.e, eff, p), 0)}%`);
+        else if(modes.atti && !modes.normal) mm.push('Normal проти цього вітру не пробивається');
+        out.push(`<div>🚀 ${mm.join('<br>&nbsp;&nbsp;&nbsp;&nbsp;')}</div>`);
+        const cps = [1, 2, 3].filter(k => k * 60 < m.t).map(k => `${k} хв — пройдено ${km(m.gs * 60 * k)}, лишилось ${km(Math.max(0, dist - m.gs * 60 * k))}`);
+        out.push(`<div>⏱ Контроль за часом (путьова ≈ ${fmt(m.gs, 0)} м/с, ≈ ${km(m.gs * 60)} за хвилину)${cps.length ? ':<br>&nbsp;&nbsp;&nbsp;&nbsp;' + cps.join('<br>&nbsp;&nbsp;&nbsp;&nbsp;') : '.'}</div>`);
+      } else {
+        out.push(`<div style="color:#c92a2a">⛔ Проти вітру ${fmt(wv, 0)} м/с дрон не пробʼється навіть на максимальній швидкості режиму. Шукайте місце для посадки.</div>`);
+      }
+      // висота над рельєфом уздовж лінії
+      try {
+        const pts = [A || P];
+        for(let i = 0; i <= 20; i++) pts.push({ lat: P.lat + (T.lat - P.lat) * i / 20, lon: P.lon + (T.lon - P.lon) * i / 20 });
+        const el = await fetchElevationsRaw(pts);
+        if(seq !== navSeq) return;
+        const zA = Number.isFinite(el[0]) ? el[0] : null, line = el.slice(1).filter(Number.isFinite);
+        if(line.length){
+          const zmax = Math.max(...line), imax = el.slice(1).indexOf(zmax);
+          const needAGL = zA !== null ? Math.max(p.clear, zmax + p.clear - zA) : null;
+          out.push(`<div>⬆ Найвищий рельєф на шляху ≈ ${fmt(zmax, 0)} м н.р.м. (на ≈ ${km(dist * imax / 20)} від вас)${needAGL !== null ? `; висота не нижче <b>${fmt(needAGL, 0)} м над точкою зльоту</b> (запас ${fmt(p.clear, 0)} м)` : ''}.</div>`);
+        }
+      } catch {}
+    }
+    out.push(`<div style="color:var(--muted);font-size:11.5px">Курс істинний рахується від географічної півночі; магнітний — за схиленням (змініть поле, якщо відоме точніше). Якщо пульт показує курс за магнітним півднем, беріть магнітний, інакше — істинний: перевірте на землі за відомим орієнтиром. Помилка орієнтування зростає з відстанню${errR ? ` (зараз ≈ ± ${km(errR)})` : ''}: звіряйтесь із місцевими орієнтирами. Без GNSS дрон в ATTI не тримає позицію й не обходить перешкоди.</div>`);
+    box.innerHTML = out.join('');
+    // позначки на карті та кнопка «використати як R»
+    navEst = { lat: P.lat, lon: P.lon };
+    $('navUseR')?.classList.toggle('hidden', !legs.length);
+    navDrawLayer(P, T, errR, home);
+  } catch (e) {
+    if(seq !== navSeq) return;
+    box.innerHTML = `<span style="color:#c92a2a">Не вдалося розрахувати: ${escapeAttr(e.message)}</span>`;
+    navDrawLayer(null);
+  }
+}
+
+function initNavUi(){
+  try {
+    const o = JSON.parse(localStorage.getItem(NAV_KEY) || 'null');
+    if(o){
+      navLegs = Array.isArray(o.legs) ? o.legs : [];
+      if(o.to !== undefined) $('navTo').value = o.to;
+      if(o.sel) $('navFromSel').value = o.sel;
+      if(o.from !== undefined) $('navFromMgrs').value = o.from;
+      if(o.decl !== undefined) $('navDecl').value = o.decl;
+      navDeclEdited = !!o.declEdited;
+      $('navAir').checked = !!o.air;
+    }
+  } catch {}
+  renderNavLegs();
+  ['navTo', 'navFromSel', 'navFromMgrs', 'navAir'].forEach(id => { const el = $(id); if(el){ el.addEventListener('input', () => { navSave(); navSchedule(); }); el.addEventListener('change', () => { navSave(); navSchedule(); }); } });
+  $('navDecl')?.addEventListener('input', () => { navDeclEdited = true; navSave(); navSchedule(); });
+  $('navAddLeg')?.addEventListener('click', () => { navLegs.push({ hdg: '', spd: 8, min: '' }); renderNavLegs(); navSave(); });
+  $('navCalc')?.addEventListener('click', () => { navOn = true; navCompute(); });
+  $('navUseR')?.addEventListener('click', () => { if(navEst){ setReturnPoint(navEst.lat, navEst.lon); showToast('Оцінену позицію задано як точку R: див. розрахунок повернення над цією панеллю.'); } });
+}
+
 function initReturnUi(){
+  $('planCalcBtn')?.addEventListener('click', () => { planOn = true; planMission(); });
+  $('planScout')?.addEventListener('input', planSchedule);
   $('retClearBtn')?.addEventListener('click', clearReturn);
   $('retPct')?.addEventListener('input', () => { saveRet(); renderReturn(); });
   $('retStay')?.addEventListener('input', () => { saveRet(); renderReturn(); });
@@ -4685,6 +5048,7 @@ function renderHourlyVisibilityTable(){
   renderBatteryBox();
   renderWindLevels();
   if(retPoint) planReturn();
+  planSchedule();
 
   // підсумок: що зараз і коли зміниться
   if(sum){
