@@ -271,19 +271,28 @@ footer{text-align:center;color:var(--muted);font-size:11px;padding:18px 4px;line
 .tab-btn.ping::after{content:' ●';color:var(--warn)}
 .tab-btn.active.ping::after{content:''}
 .tab-off{display:none !important}
+.q-wrap{position:relative}
+.q-bar{display:flex;gap:6px;flex-wrap:wrap;align-items:center;padding:6px 0}
+#qmap{height:58vh;min-height:300px;border-radius:12px;border:1px solid var(--line);z-index:1}
+.q-card{margin-top:8px;line-height:1.5}
+.q-wrap.qfull{position:fixed;inset:0;z-index:5500;background:var(--bg)}
+.q-wrap.qfull #qmap{position:absolute;inset:0;height:auto;min-height:0;border-radius:0;border:0}
+.q-wrap.qfull .q-bar{position:absolute;top:calc(8px + env(safe-area-inset-top));left:8px;right:8px;z-index:1001;padding:6px;background:rgba(11,18,32,.88);border-radius:10px}
+.q-wrap.qfull .q-card{position:absolute;left:8px;right:8px;bottom:calc(8px + env(safe-area-inset-bottom));z-index:1001;margin:0;padding:10px 12px;background:rgba(11,18,32,.92);border:1px solid var(--line);border-radius:12px}
 </style>
 </head>
 <body><main>
 <header>
   <div style="display:flex;align-items:baseline;justify-content:space-between;gap:8px;flex-wrap:wrap">
     <h1>◉ TERRAIN SCANNER PRO</h1>
-    <button type="button" id="verBtn" class="ver-chip" title="Поточна версія v2.67 · 26.12.2026">Історія версій TERRAIN SCANNER PRO</button>
+    <button type="button" id="verBtn" class="ver-chip" title="Поточна версія v2.68 · 26.12.2026">Історія версій TERRAIN SCANNER PRO</button>
   </div>
   <div class="sub">Viewshed + 60% Френель · 360° · Пошук НП · Гібрид (вулиці + супутник) · Вітер, опади, туман, видимість для польоту</div>
 </header>
 
 <nav class="tabbar" id="tabbar" aria-label="Розділи програми">
   <button type="button" class="tab-btn active" data-tabbtn="map">🗺 Карта</button>
+  <button type="button" class="tab-btn" data-tabbtn="quick">📍 Швидка</button>
   <button type="button" class="tab-btn" data-tabbtn="ret">↩ Повернення</button>
   <button type="button" class="tab-btn" data-tabbtn="plan">📋 План</button>
   <button type="button" class="tab-btn" data-tabbtn="nav">🧭 Навігація</button>
@@ -362,6 +371,36 @@ footer{text-align:center;color:var(--muted);font-size:11px;padding:18px 4px;line
   <p class="note">Порада: для назв вулиць, доріг і будинків поверх супутника увімкніть <b>«Гібрид (Google)»</b> (зум до Z22).</p>
 </details>
 
+
+<section data-tab="quick">
+  <div class="canvas-wrap" id="quickPanel">
+    <div class="k" style="margin-bottom:6px">📍 Швидка карта: «Я» → ціль (або дім). Курс одразу після точки</div>
+    <div class="q-wrap" id="qWrap">
+      <div class="q-bar">
+        <button type="button" class="small-btn active" id="qModeMe">📍 Я</button>
+        <button type="button" class="small-btn" id="qModeTgt">🎯 Ціль</button>
+        <button type="button" class="small-btn" id="qHomeBtn">🏠 До дому</button>
+        <select id="qBase" style="width:auto;padding:6px 8px;font-size:12.5px"><option value="osm" selected>Схема</option><option value="topo">Топо</option><option value="sat">Супутник</option><option value="hybrid">Гібрид</option></select>
+        <button type="button" class="small-btn" id="qFullBtn">⛶ На весь екран</button>
+      </div>
+      <div id="qmap"></div>
+      <div class="q-card note" id="qCard">👆 Торкніться карти там, де ви (режим «📍 Я»).</div>
+    </div>
+    <details style="margin-top:8px">
+      <summary style="cursor:pointer;font-size:12.5px">🏠 Дім (мінімальні налаштування)</summary>
+      <div class="grid" style="margin-top:8px">
+        <div><label for="qHomeSel">Дім відповідає</label>
+          <select id="qHomeSel"><option value="A" selected>точці А основної програми</option><option value="custom">своїй точці (MGRS)</option></select></div>
+        <div><label for="qHomeMgrs">MGRS дому (для «своєї точки»)</label><input id="qHomeMgrs" type="text" placeholder="37U CR 82994 75375" autocomplete="off"></div>
+      </div>
+      <div style="display:flex;gap:8px;flex-wrap:wrap;align-items:center;margin-top:6px">
+        <button type="button" class="small-btn" id="qHomeSet">🏠 Дім = де я зараз (мій маркер)</button>
+        <span id="qHomeInfo" style="font-size:12px;color:var(--muted)"></span>
+      </div>
+      <div style="font-size:11.5px;color:var(--muted);margin-top:6px">Дім зберігається, поки ви його не змінили. Курс беремо за вашими налаштуваннями на вкладці «Навігація» (істинний чи магнітний, схилення).</div>
+    </details>
+  </div>
+</section>
 
 <section data-tab="ret">
   <div class="canvas-wrap" id="retPanel" style="margin-top:10px">
@@ -724,14 +763,23 @@ footer{text-align:center;color:var(--muted);font-size:11px;padding:18px 4px;line
       <h3 id="verModalTitle">Історія версій TERRAIN SCANNER PRO</h3>
       <button type="button" id="verCloseBtn" class="ver-close-btn">✕ Закрити</button>
     </div>
-    <div style="font-size:12px;margin:6px 0 10px;color:var(--muted)">Ви використовуєте: <b id="verCurrent" style="color:var(--accent)">v2.67 · 26.12.2026</b></div>
+    <div style="font-size:12px;margin:6px 0 10px;color:var(--muted)">Ви використовуєте: <b id="verCurrent" style="color:var(--accent)">v2.68 · 26.12.2026</b></div>
     <div style="display:flex;gap:8px;flex-wrap:wrap;margin-bottom:10px">
       <button type="button" class="small-btn" id="verCheckBtn">🔄 Перевірити оновлення</button>
       <button type="button" class="small-btn" id="verForceBtn">🧹 Оновити примусово (очистити кеш)</button>
     </div>
     <div class="ver-entry" style="border-color:rgba(69,198,176,.5)">
       <div class="ver-entry-top">
-        <span class="ver-entry-title">v2.67 <span class="badge ok">поточна</span></span>
+        <span class="ver-entry-title">v2.68 <span class="badge ok">поточна</span></span>
+        <span class="ver-entry-date">26.12.2026</span>
+      </div>
+      <ul>
+        <li><b>Вкладка «📍 Швидка»</b>: окрема проста карта (на весь екран). Торкніться — «Я»; одразу великий курс до дому (дім = точка А, поки не змінили). Другий дотик — «Ціль»: курс на неї. Далі відстань, час і поправка на вітер.</li>
+      </ul>
+    </div>
+    <div class="ver-entry">
+      <div class="ver-entry-top">
+        <span class="ver-entry-title">v2.67</span>
         <span class="ver-entry-date">26.12.2026</span>
       </div>
       <ul>
@@ -1077,8 +1125,8 @@ function getUavHeight(){
   return (Number.isFinite(v) && v >= 0) ? v : 50;
 }
 
-const APP_VERSION = 'v2.67';
-const APP_STAMP = 'v2.67 · 26.12.2026';
+const APP_VERSION = 'v2.68';
+const APP_STAMP = 'v2.68 · 26.12.2026';
 
 async function hardReload(){
   try { const regs = await navigator.serviceWorker.getRegistrations(); await Promise.all(regs.map(r => r.unregister())); } catch {}
@@ -4958,7 +5006,156 @@ function initNavUi(){
   $('navUseR')?.addEventListener('click', () => { if(navEst){ setReturnPoint(navEst.lat, navEst.lon); showToast('Оцінену позицію задано як точку R: див. розрахунок повернення над цією панеллю.'); } });
 }
 
+// ===== ШВИДКА КАРТА: «Я» → ціль (або дім), курс одразу після точки =====
+const Q_KEY = 'terrain_quick_v1';
+let qmap = null, qLayer = null, qTile = null, qMe = null, qTgt = null, qMode = 'me', qHome = { mode: 'A', lat: null, lon: null }, qBase = 'osm', qFull = false;
+
+function qHomePoint(){
+  if(qHome.mode === 'custom' && Number.isFinite(qHome.lat)) return { lat: qHome.lat, lon: qHome.lon, label: 'дім' };
+  try { const A = routeStart(); if(marker || scanState) return { lat: A.lat, lon: A.lon, label: 'дім (А)' }; } catch {}
+  return null;
+}
+
+function qSave(){
+  try { localStorage.setItem(Q_KEY, JSON.stringify({ me: qMe, tgt: qTgt, home: qHome, base: qBase, homeSel: $('qHomeSel') ? $('qHomeSel').value : 'A', homeMgrs: $('qHomeMgrs') ? $('qHomeMgrs').value : '' })); } catch {}
+}
+
+function qTileOpts(type){
+  if(type === 'topo') return { maxZoom: 22, maxNativeZoom: 17, attribution: 'OpenTopoMap' };
+  if(type === 'sat') return { maxZoom: 22, maxNativeZoom: 19, attribution: 'Esri Imagery' };
+  if(type === 'hybrid') return { maxZoom: 22, maxNativeZoom: 20, subdomains: ['0', '1', '2', '3'], attribution: 'Google Hybrid' };
+  return { maxZoom: 22, maxNativeZoom: 19, attribution: 'OSM' };
+}
+
+function qSetBase(type){
+  qBase = type;
+  if(!qmap) return;
+  if(qTile) qmap.removeLayer(qTile);
+  qTile = L.tileLayer(getTileUrlTemplate(type), qTileOpts(type)).addTo(qmap);
+  qSave();
+}
+
+function qIcon(txt, col){
+  return L.divIcon({ className: '', iconSize: [34, 34], iconAnchor: [17, 17],
+    html: `<div style="width:34px;height:34px;display:flex;align-items:center;justify-content:center"><div style="width:26px;height:26px;border-radius:50%;background:${col};border:2px solid #0b1220;color:#0b1220;font:800 13px system-ui;display:flex;align-items:center;justify-content:center">${txt}</div></div>` });
+}
+
+function qDraw(){
+  if(!qmap) return;
+  if(!qLayer) qLayer = L.layerGroup().addTo(qmap);
+  qLayer.clearLayers();
+  const tgt = qTgt || qHomePoint();
+  if(qMe && tgt) L.polyline([[qMe.lat, qMe.lon], [tgt.lat, tgt.lon]], { color: '#5bc0eb', weight: 4, dashArray: '8,6', interactive: false }).addTo(qLayer);
+  if(tgt){
+    const m = L.marker([tgt.lat, tgt.lon], { icon: qIcon(qTgt ? '✚' : '⌂', qTgt ? '#f3c969' : '#7ee787'), draggable: !!qTgt, zIndexOffset: 500 }).addTo(qLayer);
+    if(qTgt) m.on('dragend', e => { qTgt = { lat: e.target.getLatLng().lat, lon: e.target.getLatLng().lng }; qSave(); qDraw(); qRender(); });
+  }
+  if(qMe){
+    const m = L.marker([qMe.lat, qMe.lon], { icon: qIcon('Я', '#5bc0eb'), draggable: true, zIndexOffset: 600 }).addTo(qLayer);
+    m.on('dragend', e => { qMe = { lat: e.target.getLatLng().lat, lon: e.target.getLatLng().lng }; qSave(); qDraw(); qRender(); });
+  }
+}
+
+function qRender(){
+  const box = $('qCard');
+  if(!box) return;
+  $('qModeMe')?.classList.toggle('active', qMode === 'me');
+  $('qModeTgt')?.classList.toggle('active', qMode === 'tgt');
+  if(!qMe){ box.innerHTML = '👆 Торкніться карти там, де ви (режим «📍 Я»).'; return; }
+  const T = qTgt || qHomePoint();
+  if(!T){ box.innerHTML = 'Дім не задано. Поставте точку А в основній карті, або задайте дім у налаштуваннях нижче, або торкніться «🎯 Ціль» і поставте ціль.'; return; }
+  const bd = bearingAndDist(qMe.lat, qMe.lon, T.lat, T.lon), dist = bd.distance, az = bd.azimuth;
+  const isMag = $('navHdgMode') && $('navHdgMode').value === 'mag';
+  const declField = parseFloat($('navDecl') && $('navDecl').value);
+  const decl = Number.isFinite(declField) ? declField : (navDeclFor(qMe.lat, qMe.lon) || 0);
+  const shown = a => isMag ? a - decl : a;
+  const km = v => v >= 1000 ? `${fmt(v / 1000, 2)} км` : `${fmt(v, 0)} м`;
+  const what = qTgt ? 'до цілі' : 'до дому';
+  const out = [];
+  if(dist < 30) out.push(`<div style="font-size:18px"><b>✅ Ви на місці</b> (${what})</div>`);
+  else {
+    out.push(`<div style="font-size:34px;line-height:1.1;font-weight:800">➡ ${navDeg(shown(az))}</div>`);
+    out.push(`<div style="font-size:12.5px;color:var(--muted)">${what} · ${isMag ? 'магнітний' : 'істинний'} курс на пульті · ${isMag ? `істинний ${navDeg(az)}` : `магнітний ${navDeg(az - decl)}`}</div>`);
+    out.push(`<div style="font-size:15px;margin-top:2px">📏 <b>${km(dist)}</b></div>`);
+    // час і поправка на вітер (якщо є прогноз)
+    try {
+      const p = retParams(), wind = retWind(), H = getUavHeight();
+      const w = wind ? rowWindAt(wind.row, H) : 0, wv = Number.isFinite(w) ? w : 0, from = wind ? wind.from : 0;
+      const m = retLegBest(dist, az, wv, from, p, 'atti') || retLegBest(dist, az, wv, from, p, 'normal');
+      if(m){
+        out.push(`<div style="font-size:12.5px">⏱ ≈ <b>${retDur(m.t)}</b> при ${fmt(m.va, 0)} м/с повітряних (путьова ${fmt(m.gs, 0)})</div>`);
+        const wc = wv * Math.sin((from - az) * Math.PI / 180), crab = Math.asin(Math.max(-1, Math.min(1, wc / m.va))) * 180 / Math.PI;
+        if(wv >= 2 && Math.abs(crab) >= 2) out.push(`<div style="font-size:12.5px">🌬 Вітер ${fmt(wv, 0)} м/с з ${navDeg(from)}: в ATTI тримайте ніс на <b>${navDeg(shown(az + crab))}</b> (знос ${crab > 0 ? 'ліворуч' : 'праворуч'} ≈ ${fmt(Math.abs(crab), 0)}°)</div>`);
+      } else out.push('<div style="font-size:12.5px;color:#ff9b9b">⛔ Проти вітру дрон не пробʼється</div>');
+    } catch {}
+  }
+  out.push(`<div style="font-size:11.5px;color:var(--muted);margin-top:2px">Я: ${escapeAttr(latLonToMgrs(qMe.lat, qMe.lon))}${qTgt ? ` → ціль: ${escapeAttr(latLonToMgrs(qTgt.lat, qTgt.lon))}` : ` → ${escapeAttr(T.label)}: ${escapeAttr(latLonToMgrs(T.lat, T.lon))}`}</div>`);
+  box.innerHTML = out.join('');
+  tabPing('quick');
+}
+
+function qSetFull(on){
+  qFull = !!on;
+  $('qWrap').classList.toggle('qfull', qFull);
+  document.body.classList.toggle('prof-lock', qFull);
+  $('qFullBtn').textContent = qFull ? '✕ Закрити' : '⛶ На весь екран';
+  setTimeout(() => { try { qmap && qmap.invalidateSize(); } catch {} }, 80);
+}
+
+function initQuickMap(){
+  if(qmap || !$('qmap')) { if(qmap) setTimeout(() => { try { qmap.invalidateSize(); } catch {} }, 60); return; }
+  try {
+    const o = JSON.parse(localStorage.getItem(Q_KEY) || 'null');
+    if(o){
+      qMe = o.me || null; qTgt = o.tgt || null; if(o.home) qHome = o.home; if(o.base) qBase = o.base;
+      if($('qHomeSel') && o.homeSel) $('qHomeSel').value = o.homeSel;
+      if($('qHomeMgrs') && o.homeMgrs !== undefined) $('qHomeMgrs').value = o.homeMgrs;
+      if($('qBase')) $('qBase').value = qBase;
+    }
+  } catch {}
+  const c = qMe || (marker ? marker.getLatLng() && { lat: marker.getLatLng().lat, lon: marker.getLatLng().lng } : null) || { lat: 49.8419, lon: 24.0315 };
+  qmap = L.map('qmap', { maxZoom: 22 }).setView([c.lat, c.lon], qMe ? 14 : 12);
+  qSetBase(qBase);
+  qmap.on('click', e => {
+    const pt = { lat: e.latlng.lat, lon: e.latlng.lng };
+    if(qMode === 'me'){ qMe = pt; qMode = 'tgt'; }
+    else qTgt = pt;
+    qSave(); qDraw(); qRender();
+  });
+  qDraw(); qRender();
+}
+
+function initQuickUi(){
+  $('qModeMe')?.addEventListener('click', () => { qMode = 'me'; qRender(); });
+  $('qModeTgt')?.addEventListener('click', () => { qMode = 'tgt'; qRender(); });
+  $('qHomeBtn')?.addEventListener('click', () => { qTgt = null; qSave(); qDraw(); qRender(); });
+  $('qFullBtn')?.addEventListener('click', () => qSetFull(!qFull));
+  $('qBase')?.addEventListener('change', () => qSetBase($('qBase').value));
+  document.addEventListener('keydown', e => { if(e.key === 'Escape' && qFull) qSetFull(false); });
+  const applyHome = () => {
+    const sel = $('qHomeSel').value;
+    if(sel === 'custom'){
+      const t = $('qHomeMgrs').value.trim();
+      if(t){ try { const ll = mgrsToLatLon(t); qHome = { mode: 'custom', lat: ll.lat, lon: ll.lon }; $('qHomeInfo').textContent = `Дім: ${latLonToMgrs(ll.lat, ll.lon)}`; } catch (e) { $('qHomeInfo').textContent = 'Некоректний MGRS: ' + e.message; } }
+      else if(Number.isFinite(qHome.lat)) { qHome.mode = 'custom'; }
+      else $('qHomeInfo').textContent = 'Введіть MGRS дому або натисніть «Дім = де я зараз».';
+    } else { qHome = { mode: 'A', lat: null, lon: null }; $('qHomeInfo').textContent = 'Дім = точка А основної програми (змінюється разом із нею).'; }
+    qSave(); qDraw(); qRender();
+  };
+  $('qHomeSel')?.addEventListener('change', applyHome);
+  $('qHomeMgrs')?.addEventListener('change', applyHome);
+  $('qHomeSet')?.addEventListener('click', () => {
+    if(!qMe){ $('qHomeInfo').textContent = 'Спершу поставте «Я» на карті.'; return; }
+    qHome = { mode: 'custom', lat: qMe.lat, lon: qMe.lon };
+    $('qHomeSel').value = 'custom'; $('qHomeMgrs').value = latLonToMgrs(qMe.lat, qMe.lon);
+    $('qHomeInfo').textContent = `Дім = ваше місце: ${latLonToMgrs(qMe.lat, qMe.lon)}`;
+    qSave(); qDraw(); qRender();
+  });
+  $('qHomeInfo').textContent = 'Дім = точка А основної програми (змінюється разом із нею).';
+}
+
 function initReturnUi(){
+  initQuickUi();
   $('planCalcBtn')?.addEventListener('click', () => { planOn = true; planMission(); });
   $('planScout')?.addEventListener('input', planSchedule);
   $('retClearBtn')?.addEventListener('click', clearReturn);
@@ -5026,7 +5223,7 @@ function initObsUi(){
 }
 
 // ===== Вкладки =====
-const TAB_KEY = 'terrain_tab_v1', TAB_NAMES = ['map', 'ret', 'plan', 'nav', 'weather', 'profile', 'settings'];
+const TAB_KEY = 'terrain_tab_v1', TAB_NAMES = ['map', 'quick', 'ret', 'plan', 'nav', 'weather', 'profile', 'settings'];
 let curTab = 'map';
 
 function openTab(name){
@@ -5037,6 +5234,7 @@ function openTab(name){
   document.querySelectorAll('[data-tabbtn]').forEach(b => { const on = b.dataset.tabbtn === name; b.classList.toggle('active', on); if(on) b.classList.remove('ping'); });
   try { localStorage.setItem(TAB_KEY, name); } catch {}
   if(name === 'map' && map) setTimeout(() => { try { map.invalidateSize(); } catch {} }, 60);
+  if(name === 'quick') initQuickMap();
   if(window.scrollTo) window.scrollTo(0, 0);
 }
 
