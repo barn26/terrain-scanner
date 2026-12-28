@@ -263,18 +263,37 @@ footer{text-align:center;color:var(--muted);font-size:11px;padding:18px 4px;line
   background:rgba(139,124,255,.10);border:1px solid rgba(139,124,255,.4);
   font-size:11.5px;line-height:1.45;
 }
+
+.tabbar{position:sticky;top:0;z-index:2500;display:flex;gap:6px;overflow-x:auto;padding:8px 2px;margin:0 0 10px;background:var(--bg);border-bottom:1px solid var(--line);-webkit-overflow-scrolling:touch;scrollbar-width:none}
+.tabbar::-webkit-scrollbar{display:none}
+.tab-btn{flex:0 0 auto;width:auto;margin:0;padding:9px 13px;font-size:13px;border-radius:10px;background:var(--panel2);color:var(--text);border:1px solid var(--line);font-weight:650;white-space:nowrap}
+.tab-btn.active{background:var(--accent);color:#06201d;border-color:var(--accent)}
+.tab-btn.ping::after{content:' ●';color:var(--warn)}
+.tab-btn.active.ping::after{content:''}
+.tab-off{display:none !important}
 </style>
 </head>
 <body><main>
 <header>
   <div style="display:flex;align-items:baseline;justify-content:space-between;gap:8px;flex-wrap:wrap">
     <h1>◉ TERRAIN SCANNER PRO</h1>
-    <button type="button" id="verBtn" class="ver-chip" title="Поточна версія v2.65 · 26.12.2026">Історія версій TERRAIN SCANNER PRO</button>
+    <button type="button" id="verBtn" class="ver-chip" title="Поточна версія v2.67 · 26.12.2026">Історія версій TERRAIN SCANNER PRO</button>
   </div>
   <div class="sub">Viewshed + 60% Френель · 360° · Пошук НП · Гібрид (вулиці + супутник) · Вітер, опади, туман, видимість для польоту</div>
 </header>
 
-<details class="card card-collapse" open>
+<nav class="tabbar" id="tabbar" aria-label="Розділи програми">
+  <button type="button" class="tab-btn active" data-tabbtn="map">🗺 Карта</button>
+  <button type="button" class="tab-btn" data-tabbtn="ret">↩ Повернення</button>
+  <button type="button" class="tab-btn" data-tabbtn="plan">📋 План</button>
+  <button type="button" class="tab-btn" data-tabbtn="nav">🧭 Навігація</button>
+  <button type="button" class="tab-btn" data-tabbtn="weather">🌦 Погода</button>
+  <button type="button" class="tab-btn" data-tabbtn="profile">📈 Профіль</button>
+  <button type="button" class="tab-btn" data-tabbtn="settings">⚙ Налаштування</button>
+  <button type="button" class="tab-btn" data-tabbtn="ver">🕘 Версії</button>
+</nav>
+
+<details class="card card-collapse" data-tab="map" open>
   <summary>
     <span>01 / Інтерактивна карта · Пошук НП · Режим кліку</span>
     <span class="badge" id="mapLayerBadge">Топографічна</span>
@@ -334,11 +353,22 @@ footer{text-align:center;color:var(--muted);font-size:11px;padding:18px 4px;line
     </div>
   </div>
 
+  <div class="prof-leg" style="margin-top:8px">
+    <span><i class="dot" style="background:#5be37d"></i>Пунктир: LOS і F1 відкриті</span>
+    <span><i class="dot" style="background:#f3c969"></i>Пунктир: тінь F1</span>
+    <span><i class="dot" style="background:#ff6b6b"></i>Пунктир і мітки: LOS ПЕРЕКРИТО</span>
+  </div>
+
+  <p class="note">Порада: для назв вулиць, доріг і будинків поверх супутника увімкніть <b>«Гібрид (Google)»</b> (зум до Z22).</p>
+</details>
+
+
+<section data-tab="ret">
   <div class="canvas-wrap" id="retPanel" style="margin-top:10px">
     <div class="k" style="margin-bottom:6px;display:flex;align-items:center;gap:8px;flex-wrap:wrap">
       <span>↩ Повернення: швидкість, висота, заряд</span>
       <button type="button" class="small-btn hidden" id="retClearBtn" style="margin-left:auto">✕ Скинути точку R</button>
-    </div>
+     <button type="button" class="small-btn" data-gotab="map">🗺 До карти</button></div>
     <div class="grid">
       <div><label for="retPct">Заряд зараз, %</label><input id="retPct" type="number" min="1" max="100" step="1" value="50" inputmode="numeric"></div>
       <div><label for="retStay">Ціль: стояти тут, хв</label><input id="retStay" type="number" min="0" step="1" value="10" inputmode="numeric"></div>
@@ -358,9 +388,11 @@ footer{text-align:center;color:var(--muted);font-size:11px;padding:18px 4px;line
       </div>
     </details>
   </div>
+</section>
 
+<section data-tab="plan">
   <div class="canvas-wrap" id="planPanel" style="margin-top:10px">
-    <div class="k" style="margin-bottom:6px">📋 План до зльоту: маршрут і цілі «стояти N хв»</div>
+    <div class="k" style="margin-bottom:6px">📋 План до зльоту: маршрут і цілі «стояти N хв» <button type="button" class="small-btn" data-gotab="map">🗺 До карти</button></div>
     <div class="grid">
       <div><label for="planScout">Швидкість розвідки (путьова), м/с</label><input id="planScout" type="number" min="2" step="any" value="8" inputmode="numeric"></div>
     </div>
@@ -368,14 +400,18 @@ footer{text-align:center;color:var(--muted);font-size:11px;padding:18px 4px;line
     <button type="button" class="small-btn" id="planCalcBtn">📋 Розрахувати план</button>
     <div id="planResult" class="note" style="margin:8px 0;line-height:1.6;font-size:12.5px">Задайте Ціль Б (і за потреби точки маршруту), вкажіть, скільки хвилин стояти на кожній цілі, і натисніть «Розрахувати план». Програма скаже, з якого заряду стартувати і при якому заряді вилітати назад з кожної точки.</div>
   </div>
+</section>
 
+<section data-tab="nav">
   <div class="canvas-wrap" id="navPanel" style="margin-top:10px">
-    <div class="k" style="margin-bottom:6px">🧭 Навігація без GNSS: курс на ціль (якщо заблукали, темно, погана видимість)</div>
+    <div class="k" style="margin-bottom:6px">🧭 Навігація без GNSS: курс на ціль (якщо заблукали, темно, погана видимість) <button type="button" class="small-btn" data-gotab="map">🗺 До карти</button></div>
     <div class="grid">
       <div><label for="navTo">Куди: MGRS цілі (порожньо = додому, А)</label><input id="navTo" type="text" placeholder="37U CR 82994 75375" autocomplete="off"></div>
       <div><label for="navFromSel">Де я (відправна точка)</label>
         <select id="navFromSel"><option value="A" selected>Точка А (старт)</option><option value="R">Точка R на карті</option><option value="MGRS">Відома точка (MGRS)</option></select></div>
       <div><label for="navFromMgrs">Відома точка, MGRS</label><input id="navFromMgrs" type="text" placeholder="37U CR 80000 70000" autocomplete="off"></div>
+      <div><label for="navHdgMode">Курс на моєму пульті</label>
+        <select id="navHdgMode"><option value="true" selected>істинний (перевірено)</option><option value="mag">магнітний</option></select></div>
       <div><label for="navDecl">Магнітне схилення, ° (схід +)</label><input id="navDecl" type="number" step="any" value="8" inputmode="decimal"></div>
     </div>
     <div style="font-size:12.5px;margin:8px 0 2px"><b>Де я за оцінкою польоту</b> (від відправної точки): ділянки «курс, швидкість, час». Порожньо — рахується прямо з відправної точки.</div>
@@ -388,18 +424,10 @@ footer{text-align:center;color:var(--muted);font-size:11px;padding:18px 4px;line
     </div>
     <div id="navResult" class="note" style="margin:8px 0;line-height:1.6;font-size:12.5px">Введіть MGRS цілі (або залиште порожнім, щоб летіти додому) і натисніть «Розрахувати курс». Якщо не знаєте, де ви, додайте ділянки польоту від відомої точки: курс, швидкість, хвилини.</div>
   </div>
-
-  <div class="prof-leg" style="margin-top:8px">
-    <span><i class="dot" style="background:#5be37d"></i>Пунктир: LOS і F1 відкриті</span>
-    <span><i class="dot" style="background:#f3c969"></i>Пунктир: тінь F1</span>
-    <span><i class="dot" style="background:#ff6b6b"></i>Пунктир і мітки: LOS ПЕРЕКРИТО</span>
-  </div>
-
-  <p class="note">Порада: для назв вулиць, доріг і будинків поверх супутника увімкніть <b>«Гібрид (Google)»</b> (зум до Z22).</p>
-</details>
+</section>
 
 <!-- 02 / Зона сканування (за замовчуванням згорнуто) -->
-<details class="card card-collapse">
+<details class="card card-collapse" data-tab="settings" open>
   <summary><span>02 / Зона сканування</span></summary>
 
   <!-- Приховані налаштування за замовчуванням (Коло, Метри, 7x7) -->
@@ -422,7 +450,7 @@ footer{text-align:center;color:var(--muted);font-size:11px;padding:18px 4px;line
 </details>
 
 <!-- 03 / Параметри спостерігача і радіолінку (за замовчуванням згорнуто) -->
-<details class="card card-collapse">
+<details class="card card-collapse" data-tab="settings" open>
   <summary><span>03 / Параметри спостерігача і радіолінку</span></summary>
   <div class="grid3">
     <div><label for="obsH">Висота спостерігача, м</label><input id="obsH" type="number" min="0" step="any" value="3"></div>
@@ -478,7 +506,7 @@ footer{text-align:center;color:var(--muted);font-size:11px;padding:18px 4px;line
   </details>
 
 <!-- 04 / Ліміти дрона -->
-<details class="card card-collapse" id="limitsCard">
+<details class="card card-collapse" id="limitsCard" data-tab="settings" open>
   <summary><span>04 / Ліміти дрона (Matrice 4E)</span></summary>
   <div class="note" style="margin:6px 0 10px;line-height:1.5">Задаються один раз. За цими числами рахуються вердикт у вікні точки, «Найкраще вікно для польоту» та статуси видимості.
     <b>За документацією DJI (Matrice 4 series):</b> вітер до 12 м/с (зліт і посадка), робоча температура −10…+40 °C, захисту від вологи немає, самонагріву батареї немає.
@@ -535,7 +563,7 @@ footer{text-align:center;color:var(--muted);font-size:11px;padding:18px 4px;line
 </details>
 
 <!-- ОКРЕМИЙ РОЗДІЛ: WEATHER INTELLIGENCE PRO · НАЗЕМНА ПОГОДА (за замовчуванням згорнуто) -->
-<details class="card card-collapse" id="weatherIntelligenceBox" style="border-color:rgba(69,198,176,.45)">
+<details class="card card-collapse" id="weatherIntelligenceBox" data-tab="weather" open style="border-color:rgba(69,198,176,.45)">
   <summary>
     <span>🌦 WEATHER INTELLIGENCE PRO · НАЗЕМНА ПОГОДА</span>
     <span class="badge" id="wiFreshness">Дані ще не завантажені</span>
@@ -611,9 +639,9 @@ footer{text-align:center;color:var(--muted);font-size:11px;padding:18px 4px;line
   </div>
 </details>
 
-<details class="card card-collapse">
+<details class="card card-collapse" data-tab="profile" open>
   <summary>
-    <span>04 / Результат сканування та профілі рельєфу</span>
+    <span>05 / Результат сканування та профілі рельєфу</span>
     <span class="badge" id="modeBadge">очікування</span>
   </summary>
   <p id="empty" class="note">Задайте координати спостерігача (центр), розміри ділянки та натисніть «СКАНУВАТИ ВІД СПОСТЕРІГАЧА».</p>
@@ -696,14 +724,32 @@ footer{text-align:center;color:var(--muted);font-size:11px;padding:18px 4px;line
       <h3 id="verModalTitle">Історія версій TERRAIN SCANNER PRO</h3>
       <button type="button" id="verCloseBtn" class="ver-close-btn">✕ Закрити</button>
     </div>
-    <div style="font-size:12px;margin:6px 0 10px;color:var(--muted)">Ви використовуєте: <b id="verCurrent" style="color:var(--accent)">v2.65 · 26.12.2026</b></div>
+    <div style="font-size:12px;margin:6px 0 10px;color:var(--muted)">Ви використовуєте: <b id="verCurrent" style="color:var(--accent)">v2.67 · 26.12.2026</b></div>
     <div style="display:flex;gap:8px;flex-wrap:wrap;margin-bottom:10px">
       <button type="button" class="small-btn" id="verCheckBtn">🔄 Перевірити оновлення</button>
       <button type="button" class="small-btn" id="verForceBtn">🧹 Оновити примусово (очистити кеш)</button>
     </div>
     <div class="ver-entry" style="border-color:rgba(69,198,176,.5)">
       <div class="ver-entry-top">
-        <span class="ver-entry-title">v2.65 <span class="badge ok">поточна</span></span>
+        <span class="ver-entry-title">v2.67 <span class="badge ok">поточна</span></span>
+        <span class="ver-entry-date">26.12.2026</span>
+      </div>
+      <ul>
+        <li><b>Панель вкладок угорі</b>: 🗺 Карта · ↩ Повернення · 📋 План · 🧭 Навігація · 🌦 Погода · 📈 Профіль · ⚙ Налаштування · 🕘 Версії. Панелі повернення, плану й навігації винесено з картки карти в окремі вкладки; біля вкладки світиться крапка, коли в ній з'явився новий розрахунок; остання вкладка запам'ятовується.</li>
+      </ul>
+    </div>
+    <div class="ver-entry">
+      <div class="ver-entry-top">
+        <span class="ver-entry-title">v2.66</span>
+        <span class="ver-entry-date">26.12.2026</span>
+      </div>
+      <ul>
+        <li><b>Навігація без GNSS</b>: курс на пульті — істинний (звірено в польоті) виводиться великими цифрами, магнітний лише довідково; ділянки польоту вводяться в тому ж курсі; режим можна перемкнути на магнітний.</li>
+      </ul>
+    </div>
+    <div class="ver-entry">
+      <div class="ver-entry-top">
+        <span class="ver-entry-title">v2.65</span>
         <span class="ver-entry-date">26.12.2026</span>
       </div>
       <ul>
@@ -1031,8 +1077,8 @@ function getUavHeight(){
   return (Number.isFinite(v) && v >= 0) ? v : 50;
 }
 
-const APP_VERSION = 'v2.65';
-const APP_STAMP = 'v2.65 · 26.12.2026';
+const APP_VERSION = 'v2.67';
+const APP_STAMP = 'v2.67 · 26.12.2026';
 
 async function hardReload(){
   try { const regs = await navigator.serviceWorker.getRegistrations(); await Promise.all(regs.map(r => r.unregister())); } catch {}
@@ -3729,6 +3775,7 @@ function handleProfilePointer(clientX){
 function goToProfileMark(m){
   if(!activeProfileData) return;
   if(profFull) setProfileFullscreen(false);
+  openTab('map');
   const label = m.kind === 'block' ? 'Перекриття LOS' : (m.kind === 'hi' ? 'Найвища точка' : (m.kind === 'lo' ? 'Найнижча точка' : `Позначка ${m.km} км`));
   inspectPointAt(m.lat, m.lon, m.z, `${label} · ${Math.round(m.z)} м`, m.idx);
   if(map) map.setView([m.lat, m.lon], Math.max(map.getZoom(), 15), { animate: true });
@@ -4426,6 +4473,7 @@ function restoreReturn(){
 
 function setReturnPoint(lat, lon){
   retPoint = { lat, lon };
+  if(curTab !== 'ret') showToast('↩ Точку R задано. Результат — на вкладці «Повернення».');
   saveRet();
   drawReturnLayer();
   return planReturn();
@@ -4588,6 +4636,7 @@ function renderReturn(){
   const wtxt = R.wind ? `${fmt(R.wind.row.wind, 0)} м/с (10 м), з ${fmt(R.wind.from, 0)}°` : 'вітер невідомий (завантажте погоду) — розраховано без вітру';
   out.push(`<div style="color:var(--muted);font-size:11.5px">🌬 ${wtxt}${R.tC !== null ? `; 🌡 ${fmt(R.tC, 0)} °C` : ''}. Запас +${fmt(p.cont, 0)}% до витрати та ${fmt(p.land, 0)}% на посадку; ATTI витрачає ${fmt(p.attiK, 0)}% від Normal. Модель відкалібрована за даними DJI (зависання 42 хв, політ 49 хв, 35 км). Напрямок вітру на висотах узято як біля землі; дерева й будівлі не враховані.</div>`);
   box.innerHTML = out.join('');
+  tabPing('ret');
 }
 
 // ===== ПЛАН ДО ЗЛЬОТУ: маршрут + цілі «стояти N хв» =====
@@ -4711,6 +4760,7 @@ async function planMission(){
     out.push(`<div class="vis-table-wrap" style="margin:4px 0"><table class="vis-table"><thead><tr><th>Точка</th><th>Від А</th><th>Прибуття</th><th>Стояти</th><th>Заряд на прибутті</th><th>Вилітати назад при ≥</th></tr></thead><tbody>${trs}</tbody></table></div>`);
     out.push(`<div style="color:var(--muted);font-size:11.5px">«Заряд на прибутті» розраховано для старту з ${fmt(S0, 0)}%. Поріг «вилітати назад при ≥» уже включає запас +${fmt(p.cont, 0)}% і ${fmt(p.land, 0)}% на посадку. Утримання ${fmt(hold, 1)}% за хвилину (вітер ${fmt(wv, 0)} м/с). Набір висоти й дерева/будівлі не враховані.${capWarn ? ' <span style="color:#f3c969">⚠️ Швидкість розвідки проти вітру вимагає більшої повітряної швидкості, ніж дозволяє режим — реальна буде меншою.</span>' : ''}</div>`);
     box.innerHTML = out.join('');
+    tabPing('plan');
   } catch (e) {
     if(seq !== planSeq) return;
     box.innerHTML = `<span style="color:#c92a2a">Не вдалося розрахувати план: ${escapeAttr(e.message)}</span>`;
@@ -4770,7 +4820,7 @@ function renderNavLegs(){
 
 function navSave(){
   try {
-    localStorage.setItem(NAV_KEY, JSON.stringify({ legs: navLegs, to: $('navTo').value, sel: $('navFromSel').value, from: $('navFromMgrs').value, decl: $('navDecl').value, air: $('navAir').checked, declEdited: navDeclEdited }));
+    localStorage.setItem(NAV_KEY, JSON.stringify({ legs: navLegs, to: $('navTo').value, sel: $('navFromSel').value, from: $('navFromMgrs').value, decl: $('navDecl').value, air: $('navAir').checked, declEdited: navDeclEdited, hmode: $('navHdgMode').value }));
   } catch {}
 }
 
@@ -4809,6 +4859,9 @@ async function navCompute(){
     const wind = retWind(), H = getUavHeight();
     const w = wind ? rowWindAt(wind.row, H) : 0, wv = Number.isFinite(w) ? w : 0, from = wind ? wind.from : 0;
     const legs = navReadLegs();
+    const isMag = $('navHdgMode').value === 'mag';
+    const declIn = parseFloat($('navDecl').value) || 0;
+    if(isMag) legs.forEach(l => { l.hdg = l.hdg + declIn; });   // курс на пульті магнітний → переводимо в істинний
     let flown = 0;
     if(legs.length){
       const air = $('navAir').checked;
@@ -4832,7 +4885,9 @@ async function navCompute(){
     const out = [];
     out.push(`<div style="font-weight:700">🧭 ${home ? 'Додому (А)' : 'На ціль'}: ${km(dist)}</div>`);
     out.push(`<div>📍 Ви (${escapeAttr(P.label)}): <b>${escapeAttr(latLonToMgrs(P.lat, P.lon))}</b>${errR ? ` ± ${km(errR)}` : ''}${!home ? ` · ціль: ${escapeAttr(latLonToMgrs(T.lat, T.lon))}` : ''}</div>`);
-    out.push(`<div style="font-size:15px">➡ <b>Курс: ${navDeg(trueAz)} істинний</b> · <b>${navDeg(trueAz - decl)} магнітний</b> <span style="color:var(--muted);font-size:11.5px">(схилення ${decl >= 0 ? '+' : ''}${fmt(decl, 1)}° E)</span></div>`);
+    const shown = az => isMag ? az - decl : az;                       // те, що ви бачите на своєму пульті
+    const other = az => isMag ? `істинний ${navDeg(az)}` : `магнітний ${navDeg(az - decl)}`;
+    out.push(`<div style="font-size:16px">➡ <b>Курс на пульті: ${navDeg(shown(trueAz))}</b> <span style="color:var(--muted);font-size:11.5px">(${isMag ? 'магнітний' : 'істинний'}; довідково ${other(trueAz)}, схилення ${decl >= 0 ? '+' : ''}${fmt(decl, 1)}° E)</span></div>`);
     if(dist < 30){ out.push('<div>Ви майже на місці.</div>'); }
     else {
       const modes = {};
@@ -4842,7 +4897,7 @@ async function navCompute(){
       if(m){
         const crab = Math.asin(Math.max(-1, Math.min(1, wc / m.va))) * 180 / Math.PI, hd = trueAz + crab;
         if(wv >= 1.5 && Math.abs(crab) >= 1){
-          out.push(`<div>🌬 Вітер ${fmt(wv, 0)} м/с з ${navDeg(from)}: в ATTI дрон зноситиме ${crab > 0 ? 'ліворуч' : 'праворуч'} ≈ ${fmt(Math.abs(crab), 0)}°, тож <b>тримайте ніс на ${navDeg(hd)} істинний / ${navDeg(hd - decl)} магнітний</b> (в Normal з GNSS знос компенсується сам).</div>`);
+          out.push(`<div>🌬 Вітер ${fmt(wv, 0)} м/с з ${navDeg(from)}: в ATTI дрон зноситиме ${crab > 0 ? 'ліворуч' : 'праворуч'} ≈ ${fmt(Math.abs(crab), 0)}°, тож <b>тримайте ніс на ${navDeg(shown(hd))}</b> (${other(hd)}). В Normal з GNSS знос компенсується сам.</div>`);
         } else out.push(`<div>🌬 Вітер слабкий або майже вздовж курсу: поправка на знос незначна.</div>`);
         const mm = [`${mname}: <b>${fmt(m.va, 0)} м/с</b> повітряних (путьова ${fmt(m.gs, 0)} м/с) ≈ <b>${retDur(m.t)}</b>, заряду потрібно ≈ ${fmt(retRequired(m.e, eff, p), 0)}%`];
         if(modes.atti && modes.normal) mm.push(`Normal: ${fmt(modes.normal.va, 0)} м/с (путьова ${fmt(modes.normal.gs, 0)}) ≈ ${retDur(modes.normal.t)}, ≈ ${fmt(retRequired(modes.normal.e, eff, p), 0)}%`);
@@ -4867,8 +4922,9 @@ async function navCompute(){
         }
       } catch {}
     }
-    out.push(`<div style="color:var(--muted);font-size:11.5px">Курс істинний рахується від географічної півночі; магнітний — за схиленням (змініть поле, якщо відоме точніше). Якщо пульт показує курс за магнітним півднем, беріть магнітний, інакше — істинний: перевірте на землі за відомим орієнтиром. Помилка орієнтування зростає з відстанню${errR ? ` (зараз ≈ ± ${km(errR)})` : ''}: звіряйтесь із місцевими орієнтирами. Без GNSS дрон в ATTI не тримає позицію й не обходить перешкоди.</div>`);
+    out.push(`<div style="color:var(--muted);font-size:11.5px">Курс на пульті — той, який ви обрали вище (за замовчуванням істинний, звірено в польоті); магнітний рахується за схиленням (змініть поле, якщо відоме точніше). Помилка орієнтування зростає з відстанню${errR ? ` (зараз ≈ ± ${km(errR)})` : ''}: звіряйтесь із місцевими орієнтирами. Без GNSS дрон в ATTI не тримає позицію й не обходить перешкоди.</div>`);
     box.innerHTML = out.join('');
+    tabPing('nav');
     // позначки на карті та кнопка «використати як R»
     navEst = { lat: P.lat, lon: P.lon };
     $('navUseR')?.classList.toggle('hidden', !legs.length);
@@ -4891,10 +4947,11 @@ function initNavUi(){
       if(o.decl !== undefined) $('navDecl').value = o.decl;
       navDeclEdited = !!o.declEdited;
       $('navAir').checked = !!o.air;
+      if(o.hmode) $('navHdgMode').value = o.hmode;
     }
   } catch {}
   renderNavLegs();
-  ['navTo', 'navFromSel', 'navFromMgrs', 'navAir'].forEach(id => { const el = $(id); if(el){ el.addEventListener('input', () => { navSave(); navSchedule(); }); el.addEventListener('change', () => { navSave(); navSchedule(); }); } });
+  ['navTo', 'navFromSel', 'navFromMgrs', 'navAir', 'navHdgMode'].forEach(id => { const el = $(id); if(el){ el.addEventListener('input', () => { navSave(); navSchedule(); }); el.addEventListener('change', () => { navSave(); navSchedule(); }); } });
   $('navDecl')?.addEventListener('input', () => { navDeclEdited = true; navSave(); navSchedule(); });
   $('navAddLeg')?.addEventListener('click', () => { navLegs.push({ hdg: '', spd: 8, min: '' }); renderNavLegs(); navSave(); });
   $('navCalc')?.addEventListener('click', () => { navOn = true; navCompute(); });
@@ -4966,6 +5023,34 @@ function initObsUi(){
   $('wiObsInfo').textContent = obsInfoText();
   $('wiObsApply')?.addEventListener('click', applyObsFromUi);
   $('wiObsClear')?.addEventListener('click', () => { $('wiObsVis').value = ''; $('wiObsCloud').value = ''; applyObsFromUi(); });
+}
+
+// ===== Вкладки =====
+const TAB_KEY = 'terrain_tab_v1', TAB_NAMES = ['map', 'ret', 'plan', 'nav', 'weather', 'profile', 'settings'];
+let curTab = 'map';
+
+function openTab(name){
+  if(name === 'ver'){ $('verBtn')?.click(); return; }
+  if(!TAB_NAMES.includes(name)) name = 'map';
+  curTab = name;
+  document.querySelectorAll('[data-tab]').forEach(el => el.classList.toggle('tab-off', el.dataset.tab !== name));
+  document.querySelectorAll('[data-tabbtn]').forEach(b => { const on = b.dataset.tabbtn === name; b.classList.toggle('active', on); if(on) b.classList.remove('ping'); });
+  try { localStorage.setItem(TAB_KEY, name); } catch {}
+  if(name === 'map' && map) setTimeout(() => { try { map.invalidateSize(); } catch {} }, 60);
+  if(window.scrollTo) window.scrollTo(0, 0);
+}
+
+function tabPing(name){
+  if(curTab === name) return;
+  document.querySelectorAll('[data-tabbtn]').forEach(b => { if(b.dataset.tabbtn === name) b.classList.add('ping'); });
+}
+
+function initTabs(){
+  document.querySelectorAll('[data-tabbtn]').forEach(b => b.addEventListener('click', () => openTab(b.dataset.tabbtn)));
+  document.querySelectorAll('[data-gotab]').forEach(b => b.addEventListener('click', () => openTab(b.dataset.gotab)));
+  let t = 'map';
+  try { t = localStorage.getItem(TAB_KEY) || 'map'; } catch {}
+  openTab(TAB_NAMES.includes(t) ? t : 'map');
 }
 
 function visText(v){
@@ -5166,6 +5251,7 @@ window.refreshWeatherIntelligence = async function(force = false){
 
 window.addEventListener('load', () => {
   initMap();
+  initTabs();
   initChecks();
   renderSearchHistory();
   renderCoordHistory();
