@@ -275,8 +275,8 @@ footer{text-align:center;color:var(--muted);font-size:11px;padding:18px 4px;line
 .q-bar{display:flex;gap:6px;flex-wrap:wrap;align-items:center;padding:6px 0}
 #qmap{height:58vh;min-height:300px;border-radius:12px;border:1px solid var(--line);z-index:1}
 .q-card{margin-top:8px;line-height:1.5}
-.q-wrap.qfull{position:fixed;inset:0;z-index:5500;background:var(--bg)}
-.q-wrap.qfull #qmap{position:absolute;inset:0;height:auto;min-height:0;border-radius:0;border:0}
+.q-wrap.qfull{position:fixed;top:0;left:0;right:0;bottom:0;z-index:5500;background:var(--bg)}
+.q-wrap.qfull #qmap{position:absolute !important;top:0;left:0;right:0;bottom:0;width:auto !important;height:auto !important;min-height:0 !important;border-radius:0;border:0}
 .q-wrap.qfull .q-bar{position:absolute;top:calc(8px + env(safe-area-inset-top));left:8px;right:8px;z-index:1001;padding:6px;background:rgba(11,18,32,.88);border-radius:10px}
 .q-wrap.qfull .q-card{position:absolute;left:8px;right:8px;bottom:calc(8px + env(safe-area-inset-bottom));z-index:1001;margin:0;padding:10px 12px;background:rgba(11,18,32,.92);border:1px solid var(--line);border-radius:12px}
 </style>
@@ -285,7 +285,7 @@ footer{text-align:center;color:var(--muted);font-size:11px;padding:18px 4px;line
 <header>
   <div style="display:flex;align-items:baseline;justify-content:space-between;gap:8px;flex-wrap:wrap">
     <h1>◉ TERRAIN SCANNER PRO</h1>
-    <button type="button" id="verBtn" class="ver-chip" title="Поточна версія v2.68 · 26.12.2026">Історія версій TERRAIN SCANNER PRO</button>
+    <button type="button" id="verBtn" class="ver-chip" title="Поточна версія v2.69 · 27.12.2026">Історія версій TERRAIN SCANNER PRO</button>
   </div>
   <div class="sub">Viewshed + 60% Френель · 360° · Пошук НП · Гібрид (вулиці + супутник) · Вітер, опади, туман, видимість для польоту</div>
 </header>
@@ -434,6 +434,7 @@ footer{text-align:center;color:var(--muted);font-size:11px;padding:18px 4px;line
     <div class="k" style="margin-bottom:6px">📋 План до зльоту: маршрут і цілі «стояти N хв» <button type="button" class="small-btn" data-gotab="map">🗺 До карти</button></div>
     <div class="grid">
       <div><label for="planScout">Швидкість розвідки (путьова), м/с</label><input id="planScout" type="number" min="2" step="any" value="8" inputmode="numeric"></div>
+      <div><label for="planStart">Заряд на старті, %</label><input id="planStart" type="number" min="1" max="100" step="1" value="100" inputmode="numeric"></div>
     </div>
     <div id="planStops" style="display:flex;flex-wrap:wrap;gap:8px 16px;margin:8px 0"></div>
     <button type="button" class="small-btn" id="planCalcBtn">📋 Розрахувати план</button>
@@ -455,7 +456,7 @@ footer{text-align:center;color:var(--muted);font-size:11px;padding:18px 4px;line
     </div>
     <div style="font-size:12.5px;margin:8px 0 2px"><b>Де я за оцінкою польоту</b> (від відправної точки): ділянки «курс, швидкість, час». Порожньо — рахується прямо з відправної точки.</div>
     <div id="navLegs"></div>
-    <label style="display:flex;align-items:center;gap:6px;font-size:12.5px;margin:4px 0"><input type="checkbox" id="navAir" style="width:auto"> швидкість повітряна: додати знос вітром із прогнозу (інакше це путьова за екраном)</label>
+    <label style="display:flex;align-items:flex-start;gap:6px;font-size:12.5px;margin:4px 0"><input type="checkbox" id="navAir" style="width:auto;margin-top:3px" checked> <span>Врахувати знос вітром (рекомендовано без GNSS). Швидкості ділянок вважаються швидкістю <b>по повітрю</b>, а вітер із прогнозу зсуває вашу позицію. Вимкніть, якщо вводите путьову швидкість із GNSS.</span></label>
     <div style="display:flex;gap:8px;flex-wrap:wrap;margin:6px 0">
       <button type="button" class="small-btn" id="navAddLeg">+ ділянка польоту</button>
       <button type="button" class="small-btn" id="navCalc">🧭 Розрахувати курс</button>
@@ -763,14 +764,25 @@ footer{text-align:center;color:var(--muted);font-size:11px;padding:18px 4px;line
       <h3 id="verModalTitle">Історія версій TERRAIN SCANNER PRO</h3>
       <button type="button" id="verCloseBtn" class="ver-close-btn">✕ Закрити</button>
     </div>
-    <div style="font-size:12px;margin:6px 0 10px;color:var(--muted)">Ви використовуєте: <b id="verCurrent" style="color:var(--accent)">v2.68 · 26.12.2026</b></div>
+    <div style="font-size:12px;margin:6px 0 10px;color:var(--muted)">Ви використовуєте: <b id="verCurrent" style="color:var(--accent)">v2.69 · 27.12.2026</b></div>
     <div style="display:flex;gap:8px;flex-wrap:wrap;margin-bottom:10px">
       <button type="button" class="small-btn" id="verCheckBtn">🔄 Перевірити оновлення</button>
       <button type="button" class="small-btn" id="verForceBtn">🧹 Оновити примусово (очистити кеш)</button>
     </div>
     <div class="ver-entry" style="border-color:rgba(69,198,176,.5)">
       <div class="ver-entry-top">
-        <span class="ver-entry-title">v2.68 <span class="badge ok">поточна</span></span>
+        <span class="ver-entry-title">v2.69 <span class="badge ok">поточна</span></span>
+        <span class="ver-entry-date">27.12.2026</span>
+      </div>
+      <ul>
+        <li><b>План до зльоту</b>: поле «Заряд на старті» (100% за замовчуванням), висновок «вистачає / не вистачає», «стояти можна до N хв» для кожної цілі та розкладка витрат (туди, стояння, назад, запаси).</li>
+        <li><b>Навігація без GNSS</b>: знос вітром враховується за замовчуванням, з поясненням і підсумком у результаті.</li>
+        <li><b>Швидка карта</b>: виправлено чорний екран на повному екрані.</li>
+      </ul>
+    </div>
+    <div class="ver-entry">
+      <div class="ver-entry-top">
+        <span class="ver-entry-title">v2.68</span>
         <span class="ver-entry-date">26.12.2026</span>
       </div>
       <ul>
@@ -1125,8 +1137,8 @@ function getUavHeight(){
   return (Number.isFinite(v) && v >= 0) ? v : 50;
 }
 
-const APP_VERSION = 'v2.68';
-const APP_STAMP = 'v2.68 · 26.12.2026';
+const APP_VERSION = 'v2.69';
+const APP_STAMP = 'v2.69 · 27.12.2026';
 
 async function hardReload(){
   try { const regs = await navigator.serviceWorker.getRegistrations(); await Promise.all(regs.map(r => r.unregister())); } catch {}
@@ -4770,7 +4782,7 @@ async function planMission(){
         const evs = pas.map(pa => evalReturnPath(pa, wind, p, m)).filter(e => e.feasible);
         if(!evs.length){ ret[m] = null; return; }
         const b = evs.reduce((a, e) => e.best.e < a.best.e ? e : a);
-        ret[m] = { need: retNeed(b.best.e, p), t: b.best.t, h: b.best.h, total: b.total };
+        ret[m] = { need: retNeed(b.best.e, p), e: b.best.e, t: b.best.t, h: b.best.h, total: b.total };
       });
       const stay = st[i].stay;
       const stayE = stay * hold;
@@ -4791,22 +4803,32 @@ async function planMission(){
     out.push(`<div style="font-weight:700">📋 План: ${km(cumD)} туди, розвідка ${fmt(vs, 0)} м/с (путьова), режим туди — ${modeTxt}</div>`);
     const sn = startNeed.normal, sa = startNeed.atti;
     const fmtS = v => v === null ? '—' : `${fmt(v, 0)}%`;
-    const worst = sn === null ? sa : sn;
-    const verdict = worst === null ? `<span style="color:#c92a2a"><b>⛔ Проти вітру назад не пробитись</b> на частині маршруту</span>`
-      : worst > 100 ? `<span style="color:#c92a2a"><b>⛔ Не вкладається:</b> потрібно ≈ ${fmt(worst, 0)}% (понад 100%). Скоротіть стояння приблизно на ${fmt((worst - 100) * eff / hold, 0)} хв або маршрут</span>`
-      : worst > 90 ? `⚠️ <b>Старт: не менше ${fmt(worst, 0)}%</b> — майже повний заряд` : `✅ <b>Старт: не менше ${fmt(worst, 0)}%</b>`;
-    out.push(`<div>${verdict} <span style="color:var(--muted)">(повернення в Normal: ${fmtS(sn)}, в ATTI: ${fmtS(sa)})</span></div>`);
+    const worst = sn === null ? sa : sn, wm = sn === null ? 'atti' : 'normal';
+    const S0 = Math.min(100, Math.max(1, parseFloat($('planStart').value) || 100));
+    let verdict;
+    if(worst === null) verdict = `<span style="color:#c92a2a"><b>⛔ Проти вітру назад не пробитись</b> на частині маршруту</span>`;
+    else if(S0 >= worst) verdict = `${S0 - worst < 8 ? '⚠️' : '✅'} <b>Зі ${fmt(S0, 0)}% ${S0 - worst < 8 ? 'вистачає впритул' : 'вистачає'}</b> (запас ${fmt(S0 - worst, 0)}%)`;
+    else verdict = `<span style="color:#c92a2a"><b>⛔ Зі ${fmt(S0, 0)}% не вистачає:</b> потрібно ≈ ${fmt(worst, 0)}% (бракує ${fmt(worst - S0, 0)}%). Скоротіть стояння приблизно на ${fmt((worst - S0) * eff / hold, 0)} хв або маршрут</span>`;
+    out.push(`<div>${verdict} <span style="color:var(--muted)">(мінімальний старт: повернення в Normal ${fmtS(sn)}, в ATTI ${fmtS(sa)})</span></div>`);
     out.push(`<div>⏱ Туди ≈ ${retDur(cumT)}, стояння ${fmt(stayMin, 0)} хв${last.ret.normal ? `, назад з Б ≈ ${retDur(last.ret.normal.t)} (Normal)` : ''}${last.ret.atti ? ` / ${retDur(last.ret.atti.t)} (ATTI)` : ''}</div>`);
-    const base = Number.isFinite(sn) ? sn : (Number.isFinite(sa) ? sa : 100);
-    const S0 = Math.min(100, Math.max(base, 0));
+    // розкладка витрат для найважчої точки
+    let crit = null, critS = -1;
+    rows.forEach(r => { if(r.ret[wm]){ const sv = (r.E + r.preStay + r.stayE + r.ret[wm].need) / eff; if(sv > critS){ critS = sv; crit = r; } } });
+    if(crit){
+      const rt = crit.ret[wm], cont = rt.e * p.cont / 100, tot = crit.E + crit.preStay + crit.stayE + rt.e + cont + p.land;
+      out.push(`<div style="font-size:12.5px">🧮 Розкладка для «${crit.s.name}» (повернення в ${wm === 'atti' ? 'ATTI' : 'Normal'}): туди ${fmt(crit.E, 0)}% · стояння ${fmt(crit.preStay + crit.stayE, 0)}% · назад ${fmt(rt.e, 0)}% · запас +${fmt(p.cont, 0)}% до «назад» ${fmt(cont, 0)}% · посадка ${fmt(p.land, 0)}% = <b>${fmt(tot, 0)}%</b>${eff < 0.999 ? ` ÷ ${fmt(eff, 2)} (холод АКБ) = <b>${fmt(tot / eff, 0)}%</b>` : ''}</div>`);
+    }
     const trs = rows.map(r => {
       const arr = S0 - (r.E + r.preStay) / eff;
-      const leave = r.ret.normal ? r.ret.normal.need / eff : (r.ret.atti ? r.ret.atti.need / eff : NaN);
+      const rn = r.ret.normal || r.ret.atti;
+      const leave = rn ? rn.need / eff : NaN;
       const leaveA = r.ret.atti ? r.ret.atti.need / eff : NaN;
-      return `<tr><td><b>${r.s.name}</b></td><td>${km(r.d)}</td><td>${fmt(r.tArr / 60, 0)} хв</td><td>${fmt(r.stay, 0)} хв</td><td>${fmt(arr, 0)}%</td><td><b>${Number.isFinite(leave) ? fmt(leave, 0) + '%' : '—'}</b>${Number.isFinite(leaveA) ? ` <span style="color:var(--muted)">(ATTI ${fmt(leaveA, 0)}%)</span>` : ''}</td></tr>`;
+      const maxStay = rn ? Math.max(0, (S0 * eff - (r.E + r.preStay) - rn.need) / hold) : NaN;
+      const stayOk = Number.isFinite(maxStay) && r.stay <= maxStay + 0.01;
+      return `<tr><td><b>${r.s.name}</b></td><td>${km(r.d)}</td><td>${fmt(r.tArr / 60, 0)} хв</td><td>${fmt(r.stay, 0)} хв</td><td>${fmt(arr, 0)}%</td><td style="color:${stayOk ? 'inherit' : '#ff9b9b'}">${Number.isFinite(maxStay) ? fmt(maxStay, 0) + ' хв' : '—'}</td><td><b>${Number.isFinite(leave) ? fmt(leave, 0) + '%' : '—'}</b>${Number.isFinite(leaveA) ? ` <span style="color:var(--muted)">(ATTI ${fmt(leaveA, 0)}%)</span>` : ''}</td></tr>`;
     }).join('');
-    out.push(`<div class="vis-table-wrap" style="margin:4px 0"><table class="vis-table"><thead><tr><th>Точка</th><th>Від А</th><th>Прибуття</th><th>Стояти</th><th>Заряд на прибутті</th><th>Вилітати назад при ≥</th></tr></thead><tbody>${trs}</tbody></table></div>`);
-    out.push(`<div style="color:var(--muted);font-size:11.5px">«Заряд на прибутті» розраховано для старту з ${fmt(S0, 0)}%. Поріг «вилітати назад при ≥» уже включає запас +${fmt(p.cont, 0)}% і ${fmt(p.land, 0)}% на посадку. Утримання ${fmt(hold, 1)}% за хвилину (вітер ${fmt(wv, 0)} м/с). Набір висоти й дерева/будівлі не враховані.${capWarn ? ' <span style="color:#f3c969">⚠️ Швидкість розвідки проти вітру вимагає більшої повітряної швидкості, ніж дозволяє режим — реальна буде меншою.</span>' : ''}</div>`);
+    out.push(`<div class="vis-table-wrap" style="margin:4px 0"><table class="vis-table"><thead><tr><th>Точка</th><th>Від А</th><th>Прибуття</th><th>Стояти (план)</th><th>Заряд на прибутті</th><th>Стояти можна до</th><th>Вилітати назад при ≥</th></tr></thead><tbody>${trs}</tbody></table></div>`);
+    out.push(`<div style="color:var(--muted);font-size:11.5px">Старт ${fmt(S0, 0)}%. «Стояти можна до» — скільки хвилин максимум постояти в цій точці, якщо далі не летіти (з поверненням у Normal). Поріг «вилітати назад при ≥» уже включає запас +${fmt(p.cont, 0)}% і ${fmt(p.land, 0)}% на посадку. Утримання ${fmt(hold, 1)}% за хвилину (вітер ${fmt(wv, 0)} м/с). Набір висоти й дерева/будівлі не враховані. Якщо ваші реальні витрати відрізняються (наприклад, 10 хв стояння забирають менше 24%), змініть «Час зависання» (зараз ${fmt(p.hoverMin, 0)} хв) або запаси в «Параметрах повернення» на вкладці «Повернення».${capWarn ? ' <span style="color:#f3c969">⚠️ Швидкість розвідки проти вітру вимагає більшої повітряної швидкості, ніж дозволяє режим — реальна буде меншою.</span>' : ''}</div>`);
     box.innerHTML = out.join('');
     tabPing('plan');
   } catch (e) {
@@ -4868,7 +4890,7 @@ function renderNavLegs(){
 
 function navSave(){
   try {
-    localStorage.setItem(NAV_KEY, JSON.stringify({ legs: navLegs, to: $('navTo').value, sel: $('navFromSel').value, from: $('navFromMgrs').value, decl: $('navDecl').value, air: $('navAir').checked, declEdited: navDeclEdited, hmode: $('navHdgMode').value }));
+    localStorage.setItem(NAV_KEY, JSON.stringify({ legs: navLegs, to: $('navTo').value, sel: $('navFromSel').value, from: $('navFromMgrs').value, decl: $('navDecl').value, air: $('navAir').checked, airV: 2, declEdited: navDeclEdited, hmode: $('navHdgMode').value }));
   } catch {}
 }
 
@@ -4910,7 +4932,7 @@ async function navCompute(){
     const isMag = $('navHdgMode').value === 'mag';
     const declIn = parseFloat($('navDecl').value) || 0;
     if(isMag) legs.forEach(l => { l.hdg = l.hdg + declIn; });   // курс на пульті магнітний → переводимо в істинний
-    let flown = 0;
+    let flown = 0, tTot = 0;
     if(legs.length){
       const air = $('navAir').checked;
       legs.forEach(l => {
@@ -4918,7 +4940,7 @@ async function navCompute(){
         if(air && wind){ const wt = (from + 180) * Math.PI / 180; vx += wv * Math.sin(wt); vy += wv * Math.cos(wt); }
         const sp = Math.hypot(vx, vy), d = sp * l.min * 60, brg = (Math.atan2(vx, vy) * 180 / Math.PI + 360) % 360;
         const np = navDest(P.lat, P.lon, brg, d);
-        P = { lat: np.lat, lon: np.lon, label: 'оцінка за польотом' }; flown += d;
+        P = { lat: np.lat, lon: np.lon, label: 'оцінка за польотом' }; flown += d; tTot += l.min * 60;
       });
     }
     const errR = legs.length ? flown * ($('navAir').checked ? 0.2 : 0.12) + 40 : 0;
@@ -4935,6 +4957,7 @@ async function navCompute(){
     out.push(`<div>📍 Ви (${escapeAttr(P.label)}): <b>${escapeAttr(latLonToMgrs(P.lat, P.lon))}</b>${errR ? ` ± ${km(errR)}` : ''}${!home ? ` · ціль: ${escapeAttr(latLonToMgrs(T.lat, T.lon))}` : ''}</div>`);
     const shown = az => isMag ? az - decl : az;                       // те, що ви бачите на своєму пульті
     const other = az => isMag ? `істинний ${navDeg(az)}` : `магнітний ${navDeg(az - decl)}`;
+    if(legs.length && $('navAir').checked && wind && wv >= 1) out.push(`<div style="color:var(--muted);font-size:12px">🌬 Знос вітром враховано: ${fmt(wv, 0)} м/с з ${navDeg(from)} за ${fmt(tTot / 60, 0)} хв зсунув оцінку приблизно на ${km(wv * tTot)}.</div>`);
     out.push(`<div style="font-size:16px">➡ <b>Курс на пульті: ${navDeg(shown(trueAz))}</b> <span style="color:var(--muted);font-size:11.5px">(${isMag ? 'магнітний' : 'істинний'}; довідково ${other(trueAz)}, схилення ${decl >= 0 ? '+' : ''}${fmt(decl, 1)}° E)</span></div>`);
     if(dist < 30){ out.push('<div>Ви майже на місці.</div>'); }
     else {
@@ -4994,7 +5017,7 @@ function initNavUi(){
       if(o.from !== undefined) $('navFromMgrs').value = o.from;
       if(o.decl !== undefined) $('navDecl').value = o.decl;
       navDeclEdited = !!o.declEdited;
-      $('navAir').checked = !!o.air;
+      $('navAir').checked = o.airV === 2 ? !!o.air : true;   // новий режим за замовчуванням: знос вітром враховується
       if(o.hmode) $('navHdgMode').value = o.hmode;
     }
   } catch {}
@@ -5099,7 +5122,7 @@ function qSetFull(on){
   $('qWrap').classList.toggle('qfull', qFull);
   document.body.classList.toggle('prof-lock', qFull);
   $('qFullBtn').textContent = qFull ? '✕ Закрити' : '⛶ На весь екран';
-  setTimeout(() => { try { qmap && qmap.invalidateSize(); } catch {} }, 80);
+  [60, 250, 600].forEach(ms => setTimeout(() => { try { qmap && qmap.invalidateSize(); } catch {} }, ms));
 }
 
 function initQuickMap(){
@@ -5158,6 +5181,7 @@ function initReturnUi(){
   initQuickUi();
   $('planCalcBtn')?.addEventListener('click', () => { planOn = true; planMission(); });
   $('planScout')?.addEventListener('input', planSchedule);
+  $('planStart')?.addEventListener('input', planSchedule);
   $('retClearBtn')?.addEventListener('click', clearReturn);
   $('retPct')?.addEventListener('input', () => { saveRet(); renderReturn(); });
   $('retStay')?.addEventListener('input', () => { saveRet(); renderReturn(); });
