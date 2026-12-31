@@ -291,7 +291,7 @@ footer{text-align:center;color:var(--muted);font-size:11px;padding:18px 4px;line
 <header>
   <div style="display:flex;align-items:baseline;justify-content:space-between;gap:8px;flex-wrap:wrap">
     <h1>◉ TERRAIN SCANNER PRO</h1>
-    <button type="button" id="verBtn" class="ver-chip" title="Поточна версія v2.70 · 27.12.2026">Історія версій TERRAIN SCANNER PRO</button>
+    <button type="button" id="verBtn" class="ver-chip" title="Поточна версія v2.71 · 27.12.2026">Історія версій TERRAIN SCANNER PRO</button>
   </div>
   <div class="sub">Viewshed + 60% Френель · 360° · Пошук НП · Гібрид (вулиці + супутник) · Вітер, опади, туман, видимість для польоту</div>
 </header>
@@ -350,6 +350,7 @@ footer{text-align:center;color:var(--muted);font-size:11px;padding:18px 4px;line
     <button type="button" class="small-btn" id="clickModeTargetBtn">🎯 Клік = Ціль / Точка Б (профіль А→Б)</button>
     <button type="button" class="small-btn" id="clickModeRouteBtn">🛣 Клік = Точка маршруту</button>
     <button type="button" class="small-btn" id="clickModeReturnBtn">↩ Клік = Точка повернення</button>
+    <button type="button" class="small-btn" id="rulerMainBtn" title="Відмітки відстані вздовж маршруту">📏 Лінійка</button>
     <button type="button" class="small-btn hidden" id="clearRouteBtn">↩ Прибрати вигини</button>
     <button type="button" class="small-btn hidden" id="clearTargetBtn">✕ Скинути ціль Б</button>
     <button type="button" class="small-btn active" id="toggleRangeRingsBtn">⭕ Кільця: 500м / 1 / 2 / 5 км</button>
@@ -392,6 +393,8 @@ footer{text-align:center;color:var(--muted);font-size:11px;padding:18px 4px;line
         <button type="button" class="small-btn hidden" id="qCMe">📍 Я тут</button>
         <button type="button" class="small-btn hidden" id="qCTgt">🎯 Ціль тут</button>
         <button type="button" class="small-btn hidden" id="qCHome">🏠 Дім тут</button>
+        <select id="qRulerStep" title="Крок лінійки" style="width:auto;padding:6px 8px;font-size:12.5px"><option value="auto" selected>📏 Лінійка: авто</option><option value="50">50 м</option><option value="100">100 м</option><option value="250">250 м</option><option value="500">500 м</option><option value="1000">1 км</option><option value="off">вимкнено</option></select>
+        <select id="qRulerMode" title="Підписи лінійки" style="width:auto;padding:6px 8px;font-size:12.5px"><option value="flown" selected>пройдено</option><option value="left">лишилось</option><option value="time">пройдено + час</option></select>
       </div>
       <div class="q-mapbox"><div id="qmap"></div><div class="q-cross hidden" id="qCross"></div></div>
       <div class="q-card note" id="qCard">👆 Торкніться карти там, де ви (режим «📍 Я»).</div>
@@ -788,14 +791,23 @@ footer{text-align:center;color:var(--muted);font-size:11px;padding:18px 4px;line
       <h3 id="verModalTitle">Історія версій TERRAIN SCANNER PRO</h3>
       <button type="button" id="verCloseBtn" class="ver-close-btn">✕ Закрити</button>
     </div>
-    <div style="font-size:12px;margin:6px 0 10px;color:var(--muted)">Ви використовуєте: <b id="verCurrent" style="color:var(--accent)">v2.70 · 27.12.2026</b></div>
+    <div style="font-size:12px;margin:6px 0 10px;color:var(--muted)">Ви використовуєте: <b id="verCurrent" style="color:var(--accent)">v2.71 · 27.12.2026</b></div>
     <div style="display:flex;gap:8px;flex-wrap:wrap;margin-bottom:10px">
       <button type="button" class="small-btn" id="verCheckBtn">🔄 Перевірити оновлення</button>
       <button type="button" class="small-btn" id="verForceBtn">🧹 Оновити примусово (очистити кеш)</button>
     </div>
     <div class="ver-entry" style="border-color:rgba(69,198,176,.5)">
       <div class="ver-entry-top">
-        <span class="ver-entry-title">v2.70 <span class="badge ok">поточна</span></span>
+        <span class="ver-entry-title">v2.71 <span class="badge ok">поточна</span></span>
+        <span class="ver-entry-date">27.12.2026</span>
+      </div>
+      <ul>
+        <li><b>Лінійка вздовж лінії на карті</b>: відмітки відстані як на лінійці (великі з підписом, дрібні між ними); крок підлаштовується під масштаб або задається вручну; підписи «пройдено / лишилось / пройдено + час за вашою швидкістю». На швидкій карті по лінії «Я → ціль/дім», на головній — кнопка «📏 Лінійка» вздовж маршруту.</li>
+      </ul>
+    </div>
+    <div class="ver-entry">
+      <div class="ver-entry-top">
+        <span class="ver-entry-title">v2.70</span>
         <span class="ver-entry-date">27.12.2026</span>
       </div>
       <ul>
@@ -1171,8 +1183,8 @@ function getUavHeight(){
   return (Number.isFinite(v) && v >= 0) ? v : 50;
 }
 
-const APP_VERSION = 'v2.70';
-const APP_STAMP = 'v2.70 · 27.12.2026';
+const APP_VERSION = 'v2.71';
+const APP_STAMP = 'v2.71 · 27.12.2026';
 
 async function hardReload(){
   try { const regs = await navigator.serviceWorker.getRegistrations(); await Promise.all(regs.map(r => r.unregister())); } catch {}
@@ -2568,6 +2580,7 @@ function initMap(){
   initReturnUi();
   initObsUi();
   initNavUi();
+  initRulerUi();
   restoreReturn();
 }
 
@@ -2983,6 +2996,7 @@ function drawTargetLinkOnMap(){
     }).addTo(linkGroupLayer);
   }
   drawRouteEditors();
+  try { mainRuler(); } catch {}
   updateFlightLabelOnMap();
 }
 
@@ -5131,6 +5145,7 @@ function qDraw(){
   qLayer.clearLayers();
   const tgt = qTgt || qHomePoint();
   if(qMe && tgt) L.polyline([[qMe.lat, qMe.lon], [tgt.lat, tgt.lon]], { color: '#5bc0eb', weight: 4, dashArray: '8,6', interactive: false }).addTo(qLayer);
+  qRuler();
   if(tgt){
     const m = L.marker([tgt.lat, tgt.lon], { icon: qIcon(qTgt ? '✚' : '⌂', qTgt ? '#f3c969' : '#7ee787'), draggable: !!qTgt, zIndexOffset: 500 }).addTo(qLayer);
     if(qTgt) m.on('dragend', e => { qTgt = { lat: e.target.getLatLng().lat, lon: e.target.getLatLng().lng }; qSave(); qDraw(); qRender(); });
@@ -5157,6 +5172,7 @@ function qRender(){
   const km = v => v >= 1000 ? `${fmt(v / 1000, 2)} км` : `${fmt(v, 0)} м`;
   const what = qTgt ? 'до цілі' : 'до дому';
   qLast = { az, dist, shown: shown(az) };
+  if(qmap) setTimeout(qRuler, 0);
   const out = [];
   if(dist < 30) out.push(`<div style="font-size:18px"><b>✅ Ви на місці</b> (${what})</div>`);
   else {
@@ -5169,6 +5185,7 @@ function qRender(){
       const w = wind ? rowWindAt(wind.row, H) : 0, wv = Number.isFinite(w) ? w : 0, from = wind ? wind.from : 0;
       const m = retLegBest(dist, az, wv, from, p, 'atti') || retLegBest(dist, az, wv, from, p, 'normal');
       if(m){
+        qPace = m.gs;
         out.push(`<div style="font-size:12.5px">⏱ ≈ <b>${retDur(m.t)}</b> при ${fmt(m.va, 0)} м/с повітряних (путьова ${fmt(m.gs, 0)})</div>`);
         const wc = wv * Math.sin((from - az) * Math.PI / 180), crab = Math.asin(Math.max(-1, Math.min(1, wc / m.va))) * 180 / Math.PI;
         if(wv >= 2 && Math.abs(crab) >= 2) out.push(`<div style="font-size:12.5px">🌬 Вітер ${fmt(wv, 0)} м/с з ${navDeg(from)}: в ATTI тримайте ніс на <b>${navDeg(shown(az + crab))}</b> (знос ${crab > 0 ? 'ліворуч' : 'праворуч'} ≈ ${fmt(Math.abs(crab), 0)}°)</div>`);
@@ -5228,6 +5245,7 @@ function initQuickMap(){
   const c = qMe || (marker ? marker.getLatLng() && { lat: marker.getLatLng().lat, lon: marker.getLatLng().lng } : null) || { lat: 49.8419, lon: 24.0315 };
   qmap = L.map('qmap', { maxZoom: 22 }).setView([c.lat, c.lon], qMe ? 14 : 12);
   qSetBase(qBase);
+  qmap.on('zoomend', qRuler);
   qmap.on('click', e => {
     const pt = { lat: e.latlng.lat, lon: e.latlng.lng };
     if(qMode === 'me'){ qMe = pt; qMode = 'tgt'; }
@@ -5279,6 +5297,89 @@ function initQuickUi(){
     qSave(); qDraw(); qRender();
   });
   $('qHomeInfo').textContent = 'Дім = точка А основної програми (змінюється разом із нею).';
+}
+
+// ===== Лінійка вздовж лінії: відмітки відстані (корисно в тумані) =====
+const RULER_NICE = [10, 20, 25, 50, 100, 200, 250, 500, 1000, 2000, 2500, 5000, 10000, 20000, 50000];
+const RULER_KEY = 'terrain_ruler_v1';
+let qRL = null, mainRL = null, mainRulerOn = false, qPace = 8;
+
+function rulerFmtD(v){ return v >= 1000 ? `${fmt(v / 1000, v % 1000 === 0 ? 0 : (v >= 10000 ? 1 : 2))} км` : `${fmt(v, 0)} м`; }
+function rulerMmss(sec){ const m = Math.floor(sec / 60), s = Math.round(sec % 60); return `${m}:${String(s).padStart(2, '0')}`; }
+
+function rulerLabel(d, total, mode, pace){
+  if(mode === 'left') return `лишилось ${rulerFmtD(Math.max(0, total - d))}`;
+  if(mode === 'time') return `${rulerFmtD(d)} · ${rulerMmss(d / Math.max(1, pace))}`;
+  return rulerFmtD(d);
+}
+
+// відмітки вздовж ламаної verts (у порядку польоту); mpp — метрів на піксель
+function rulerTicks(verts, mpp, stepOpt, mode, pace){
+  const segs = []; let total = 0;
+  for(let i = 0; i < verts.length - 1; i++){
+    const a = verts[i], b = verts[i + 1], bd = bearingAndDist(a.lat, a.lon, b.lat, b.lon);
+    segs.push({ a, b, len: bd.distance, start: total }); total += bd.distance;
+  }
+  if(!(total > 0) || total / mpp < 25) return { ticks: [], total, step: 0 };
+  const step = stepOpt > 0 ? stepOpt : (RULER_NICE.find(v => v / mpp >= 70) || 100000);
+  const minor = step / 5, useMinor = minor / mpp >= 12, unit = useMinor ? minor : step, ticks = [];
+  for(let n = 1; n < 400; n++){
+    const d = n * unit;
+    if(d >= total - unit * 0.02) break;
+    const sg = segs.find(s => d <= s.start + s.len + 1e-9) || segs[segs.length - 1];
+    const f = Math.min(1, Math.max(0, (d - sg.start) / Math.max(sg.len, 1e-9)));
+    const major = useMinor ? n % 5 === 0 : true;
+    ticks.push({ d, major, lat: sg.a.lat + (sg.b.lat - sg.a.lat) * f, lon: sg.a.lon + (sg.b.lon - sg.a.lon) * f, a: sg.a, b: sg.b, label: major ? rulerLabel(d, total, mode, pace) : '' });
+  }
+  return { ticks, total, step };
+}
+
+function rulerDraw(mapObj, group, verts, o){
+  group.clearLayers();
+  if(!mapObj || verts.length < 2 || o.step < 0) return;
+  const lat = verts[0].lat, mpp = 156543.03392 * Math.cos(lat * Math.PI / 180) / Math.pow(2, mapObj.getZoom());
+  const r = rulerTicks(verts, mpp, o.step, o.mode, o.pace);
+  r.ticks.forEach(t => {
+    const pa = mapObj.project([t.a.lat, t.a.lon], 10), pb = mapObj.project([t.b.lat, t.b.lon], 10);
+    const al = Math.atan2(pb.x - pa.x, -(pb.y - pa.y)) * 180 / Math.PI, rot = al + 90, ar = al * Math.PI / 180;
+    const len = t.major ? 18 : 9, w = t.major ? 3 : 2;
+    const lab = t.label ? `<div style="position:absolute;left:${Math.round(Math.cos(ar) * 15) - 2}px;top:${Math.round(Math.sin(ar) * 15) - 8}px;white-space:nowrap;font:700 11.5px system-ui;color:#fff;text-shadow:0 0 3px #000,0 0 3px #000,0 0 5px #000;pointer-events:none">${t.label}</div>` : '';
+    const html = `<div style="position:relative;width:0;height:0"><div style="position:absolute;left:${-w / 2}px;top:${-len / 2}px;width:${w}px;height:${len}px;background:#fff;box-shadow:0 0 0 1px #000;transform:rotate(${rot}deg)"></div>${lab}</div>`;
+    L.marker([t.lat, t.lon], { icon: L.divIcon({ className: '', iconSize: [0, 0], html }), interactive: false, keyboard: false, zIndexOffset: 400 }).addTo(group);
+  });
+}
+
+function rulerSave(){
+  try { localStorage.setItem(RULER_KEY, JSON.stringify({ step: $('qRulerStep') ? $('qRulerStep').value : 'auto', mode: $('qRulerMode') ? $('qRulerMode').value : 'flown', main: mainRulerOn })); } catch {}
+}
+
+function qRuler(){
+  if(!qmap) return;
+  if(!qRL) qRL = L.layerGroup().addTo(qmap);
+  const T = qTgt || qHomePoint();
+  const sv = $('qRulerStep') ? $('qRulerStep').value : 'auto';
+  if(!qMe || !T || sv === 'off'){ qRL.clearLayers(); return; }
+  rulerDraw(qmap, qRL, [qMe, T], { step: sv === 'auto' ? 0 : parseFloat(sv), mode: $('qRulerMode') ? $('qRulerMode').value : 'flown', pace: qPace });
+}
+
+function mainRuler(){
+  if(!map) return;
+  if(!mainRL) mainRL = L.layerGroup().addTo(map);
+  $('rulerMainBtn')?.classList.toggle('active', mainRulerOn);
+  if(!mainRulerOn || !targetPoint){ mainRL.clearLayers(); return; }
+  let A; try { A = routeStart(); } catch { mainRL.clearLayers(); return; }
+  rulerDraw(map, mainRL, [A, ...routePts.map(p => ({ lat: p.lat, lon: p.lon })), { lat: targetPoint.lat, lon: targetPoint.lon }], { step: 0, mode: 'flown', pace: qPace });
+}
+
+function initRulerUi(){
+  try {
+    const o = JSON.parse(localStorage.getItem(RULER_KEY) || 'null');
+    if(o){ if(o.step && $('qRulerStep')) $('qRulerStep').value = o.step; if(o.mode && $('qRulerMode')) $('qRulerMode').value = o.mode; mainRulerOn = !!o.main; }
+  } catch {}
+  ['qRulerStep', 'qRulerMode'].forEach(id => $(id)?.addEventListener('change', () => { rulerSave(); qRuler(); }));
+  $('rulerMainBtn')?.addEventListener('click', () => { mainRulerOn = !mainRulerOn; rulerSave(); mainRuler(); });
+  if(map) map.on('zoomend', mainRuler);
+  mainRuler();
 }
 
 function initReturnUi(){
