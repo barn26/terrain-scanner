@@ -275,6 +275,12 @@ footer{text-align:center;color:var(--muted);font-size:11px;padding:18px 4px;line
 .q-bar{display:flex;gap:6px;flex-wrap:wrap;align-items:center;padding:6px 0}
 #qmap{height:58vh;min-height:300px;border-radius:12px;border:1px solid var(--line);z-index:1}
 .q-card{margin-top:8px;line-height:1.5}
+.q-mapbox{position:relative}
+.q-cross{position:absolute;left:50%;top:50%;width:0;height:0;pointer-events:none;z-index:900}
+.q-cross::before,.q-cross::after{content:'';position:absolute;background:#ff4d4d;box-shadow:0 0 0 1px rgba(0,0,0,.55)}
+.q-cross::before{left:-22px;top:-1px;width:44px;height:2px}
+.q-cross::after{top:-22px;left:-1px;height:44px;width:2px}
+.q-wrap.qfull .q-mapbox{position:absolute;top:0;left:0;right:0;bottom:0}
 .q-wrap.qfull{position:fixed;top:0;left:0;right:0;bottom:0;z-index:5500;background:var(--bg)}
 .q-wrap.qfull #qmap{position:absolute !important;top:0;left:0;right:0;bottom:0;width:auto !important;height:auto !important;min-height:0 !important;border-radius:0;border:0}
 .q-wrap.qfull .q-bar{position:absolute;top:calc(8px + env(safe-area-inset-top));left:8px;right:8px;z-index:1001;padding:6px;background:rgba(11,18,32,.88);border-radius:10px}
@@ -285,7 +291,7 @@ footer{text-align:center;color:var(--muted);font-size:11px;padding:18px 4px;line
 <header>
   <div style="display:flex;align-items:baseline;justify-content:space-between;gap:8px;flex-wrap:wrap">
     <h1>◉ TERRAIN SCANNER PRO</h1>
-    <button type="button" id="verBtn" class="ver-chip" title="Поточна версія v2.69 · 27.12.2026">Історія версій TERRAIN SCANNER PRO</button>
+    <button type="button" id="verBtn" class="ver-chip" title="Поточна версія v2.70 · 27.12.2026">Історія версій TERRAIN SCANNER PRO</button>
   </div>
   <div class="sub">Viewshed + 60% Френель · 360° · Пошук НП · Гібрид (вулиці + супутник) · Вітер, опади, туман, видимість для польоту</div>
 </header>
@@ -382,10 +388,28 @@ footer{text-align:center;color:var(--muted);font-size:11px;padding:18px 4px;line
         <button type="button" class="small-btn" id="qHomeBtn">🏠 До дому</button>
         <select id="qBase" style="width:auto;padding:6px 8px;font-size:12.5px"><option value="osm" selected>Схема</option><option value="topo">Топо</option><option value="sat">Супутник</option><option value="hybrid">Гібрид</option></select>
         <button type="button" class="small-btn" id="qFullBtn">⛶ На весь екран</button>
+        <button type="button" class="small-btn" id="qCrossBtn">⌖ Приціл</button>
+        <button type="button" class="small-btn hidden" id="qCMe">📍 Я тут</button>
+        <button type="button" class="small-btn hidden" id="qCTgt">🎯 Ціль тут</button>
+        <button type="button" class="small-btn hidden" id="qCHome">🏠 Дім тут</button>
       </div>
-      <div id="qmap"></div>
+      <div class="q-mapbox"><div id="qmap"></div><div class="q-cross hidden" id="qCross"></div></div>
       <div class="q-card note" id="qCard">👆 Торкніться карти там, де ви (режим «📍 Я»).</div>
     </div>
+    <details style="margin-top:8px">
+      <summary style="cursor:pointer;font-size:12.5px">🎯 Точні координати та звірка з пультом</summary>
+      <div class="grid" style="margin-top:8px">
+        <div><label for="qMeMgrs">Я (MGRS)</label><input id="qMeMgrs" type="text" placeholder="37U CR 80000 70000" autocomplete="off"></div>
+        <div><label for="qTgtMgrs">Ціль (MGRS, порожньо = дім)</label><input id="qTgtMgrs" type="text" placeholder="37U CR 82994 75375" autocomplete="off"></div>
+        <div style="display:flex;align-items:flex-end"><button type="button" class="small-btn" id="qApplyMgrs">Застосувати координати</button></div>
+      </div>
+      <div style="font-size:12.5px;margin:10px 0 4px"><b>Звірка з пультом:</b> введіть, що показує пульт (курс на дім і відстань), і програма скаже, чим відрізняється.</div>
+      <div class="grid">
+        <div><label for="qCmpAz">Курс на пульті, °</label><input id="qCmpAz" type="number" step="any" inputmode="decimal" placeholder="напр. 87"></div>
+        <div><label for="qCmpDist">Відстань на пульті, м</label><input id="qCmpDist" type="number" step="any" inputmode="decimal" placeholder="напр. 2100"></div>
+      </div>
+      <div id="qCmpOut" style="font-size:12.5px;line-height:1.5;margin-top:6px;color:var(--muted)">Поставте «Я» і дім/ціль, потім введіть показники пульта.</div>
+    </details>
     <details style="margin-top:8px">
       <summary style="cursor:pointer;font-size:12.5px">🏠 Дім (мінімальні налаштування)</summary>
       <div class="grid" style="margin-top:8px">
@@ -764,14 +788,24 @@ footer{text-align:center;color:var(--muted);font-size:11px;padding:18px 4px;line
       <h3 id="verModalTitle">Історія версій TERRAIN SCANNER PRO</h3>
       <button type="button" id="verCloseBtn" class="ver-close-btn">✕ Закрити</button>
     </div>
-    <div style="font-size:12px;margin:6px 0 10px;color:var(--muted)">Ви використовуєте: <b id="verCurrent" style="color:var(--accent)">v2.69 · 27.12.2026</b></div>
+    <div style="font-size:12px;margin:6px 0 10px;color:var(--muted)">Ви використовуєте: <b id="verCurrent" style="color:var(--accent)">v2.70 · 27.12.2026</b></div>
     <div style="display:flex;gap:8px;flex-wrap:wrap;margin-bottom:10px">
       <button type="button" class="small-btn" id="verCheckBtn">🔄 Перевірити оновлення</button>
       <button type="button" class="small-btn" id="verForceBtn">🧹 Оновити примусово (очистити кеш)</button>
     </div>
     <div class="ver-entry" style="border-color:rgba(69,198,176,.5)">
       <div class="ver-entry-top">
-        <span class="ver-entry-title">v2.69 <span class="badge ok">поточна</span></span>
+        <span class="ver-entry-title">v2.70 <span class="badge ok">поточна</span></span>
+        <span class="ver-entry-date">27.12.2026</span>
+      </div>
+      <ul>
+        <li><b>Точність курсу</b>: відстані й азимути рахуються на еліпсоїді WGS-84 (раніше сфера, розбіжність до 0,3%).</li>
+        <li><b>Швидка карта</b>: «⌖ Приціл» (точка по центру карти замість дотику пальцем), введення MGRS для «Я» та цілі, підказка про похибку за масштабом, «Звірка з пультом» (різниця курсу та відстані у метрах зсуву).</li>
+      </ul>
+    </div>
+    <div class="ver-entry">
+      <div class="ver-entry-top">
+        <span class="ver-entry-title">v2.69</span>
         <span class="ver-entry-date">27.12.2026</span>
       </div>
       <ul>
@@ -1137,8 +1171,8 @@ function getUavHeight(){
   return (Number.isFinite(v) && v >= 0) ? v : 50;
 }
 
-const APP_VERSION = 'v2.69';
-const APP_STAMP = 'v2.69 · 27.12.2026';
+const APP_VERSION = 'v2.70';
+const APP_STAMP = 'v2.70 · 27.12.2026';
 
 async function hardReload(){
   try { const regs = await navigator.serviceWorker.getRegistrations(); await Promise.all(regs.map(r => r.unregister())); } catch {}
@@ -3071,7 +3105,35 @@ function offsetLatLon(lat, lon, dyNorth, dxEast){
   };
 }
 
+// Відстань та початковий азимут на еліпсоїді WGS-84 (формули Віншенті); запасний варіант — сфера
+function geodInverse(lat1, lon1, lat2, lon2){
+  if(lat1 === lat2 && lon1 === lon2) return { azimuth: 0, distance: 0 };
+  const a = 6378137, f = 1 / 298.257223563, b = (1 - f) * a, rad = Math.PI / 180;
+  const L = (lon2 - lon1) * rad, U1 = Math.atan((1 - f) * Math.tan(lat1 * rad)), U2 = Math.atan((1 - f) * Math.tan(lat2 * rad));
+  const sU1 = Math.sin(U1), cU1 = Math.cos(U1), sU2 = Math.sin(U2), cU2 = Math.cos(U2);
+  let lam = L, lamPrev, sinLam, cosLam, sinSig, cosSig, sig, sinAlpha, cos2Alpha, cos2SigM, C, it = 0;
+  do {
+    sinLam = Math.sin(lam); cosLam = Math.cos(lam);
+    sinSig = Math.sqrt((cU2 * sinLam) ** 2 + (cU1 * sU2 - sU1 * cU2 * cosLam) ** 2);
+    if(sinSig === 0) return { azimuth: 0, distance: 0 };
+    cosSig = sU1 * sU2 + cU1 * cU2 * cosLam; sig = Math.atan2(sinSig, cosSig);
+    sinAlpha = cU1 * cU2 * sinLam / sinSig; cos2Alpha = 1 - sinAlpha * sinAlpha;
+    cos2SigM = cos2Alpha !== 0 ? cosSig - 2 * sU1 * sU2 / cos2Alpha : 0;
+    C = f / 16 * cos2Alpha * (4 + f * (4 - 3 * cos2Alpha)); lamPrev = lam;
+    lam = L + (1 - C) * f * sinAlpha * (sig + C * sinSig * (cos2SigM + C * cosSig * (-1 + 2 * cos2SigM * cos2SigM)));
+  } while(Math.abs(lam - lamPrev) > 1e-12 && ++it < 100);
+  if(it >= 100) return null;
+  const u2 = cos2Alpha * (a * a - b * b) / (b * b);
+  const A = 1 + u2 / 16384 * (4096 + u2 * (-768 + u2 * (320 - 175 * u2)));
+  const B = u2 / 1024 * (256 + u2 * (-128 + u2 * (74 - 47 * u2)));
+  const dSig = B * sinSig * (cos2SigM + B / 4 * (cosSig * (-1 + 2 * cos2SigM * cos2SigM) - B / 6 * cos2SigM * (-3 + 4 * sinSig * sinSig) * (-3 + 4 * cos2SigM * cos2SigM)));
+  const az = ((Math.atan2(cU2 * sinLam, cU1 * sU2 - sU1 * cU2 * cosLam) / rad) + 360) % 360;
+  return { azimuth: az, distance: b * A * (sig - dSig) };
+}
+
 function bearingAndDist(lat1, lon1, lat2, lon2){
+  const g = geodInverse(lat1, lon1, lat2, lon2);
+  if(g && Number.isFinite(g.distance)) return g;
   const p1 = lat1*Math.PI/180, p2 = lat2*Math.PI/180;
   const dl = (lon2-lon1)*Math.PI/180;
   const y = Math.sin(dl)*Math.cos(p2);
@@ -5031,7 +5093,7 @@ function initNavUi(){
 
 // ===== ШВИДКА КАРТА: «Я» → ціль (або дім), курс одразу після точки =====
 const Q_KEY = 'terrain_quick_v1';
-let qmap = null, qLayer = null, qTile = null, qMe = null, qTgt = null, qMode = 'me', qHome = { mode: 'A', lat: null, lon: null }, qBase = 'osm', qFull = false;
+let qLast = null, qmap = null, qLayer = null, qTile = null, qMe = null, qTgt = null, qMode = 'me', qHome = { mode: 'A', lat: null, lon: null }, qBase = 'osm', qFull = false;
 
 function qHomePoint(){
   if(qHome.mode === 'custom' && Number.isFinite(qHome.lat)) return { lat: qHome.lat, lon: qHome.lon, label: 'дім' };
@@ -5094,6 +5156,7 @@ function qRender(){
   const shown = a => isMag ? a - decl : a;
   const km = v => v >= 1000 ? `${fmt(v / 1000, 2)} км` : `${fmt(v, 0)} м`;
   const what = qTgt ? 'до цілі' : 'до дому';
+  qLast = { az, dist, shown: shown(az) };
   const out = [];
   if(dist < 30) out.push(`<div style="font-size:18px"><b>✅ Ви на місці</b> (${what})</div>`);
   else {
@@ -5113,8 +5176,34 @@ function qRender(){
     } catch {}
   }
   out.push(`<div style="font-size:11.5px;color:var(--muted);margin-top:2px">Я: ${escapeAttr(latLonToMgrs(qMe.lat, qMe.lon))}${qTgt ? ` → ціль: ${escapeAttr(latLonToMgrs(qTgt.lat, qTgt.lon))}` : ` → ${escapeAttr(T.label)}: ${escapeAttr(latLonToMgrs(T.lat, T.lon))}`}</div>`);
+  // підказка про точність: дотик пальцем на малому масштабі дає великі похибки
+  try {
+    const lat = qMe.lat, zoom = qmap ? qmap.getZoom() : 14, mpp = 156543.03392 * Math.cos(lat * Math.PI / 180) / Math.pow(2, zoom);
+    if(mpp * 20 > 40) out.push(`<div style="font-size:11.5px;color:#f3c969;margin-top:2px">🎯 Масштаб ≈ ${fmt(mpp, 0)} м/піксель: дотик пальцем дає похибку ≈ ±${fmt(mpp * 20, 0)} м, а це ≈ ±${fmt(Math.atan(mpp * 20 / Math.max(dist, 1)) * 180 / Math.PI, 0)}° курсу на цій відстані. Для точності збільште карту й користуйтесь «⌖ Приціл» або введіть MGRS.</div>`);
+  } catch {}
   box.innerHTML = out.join('');
   tabPing('quick');
+  qCompare();
+}
+
+function qCenterPoint(){ const c = qmap.getCenter(); return { lat: c.lat, lon: c.lng }; }
+
+function qCompare(){
+  const out = $('qCmpOut');
+  if(!out) return;
+  const az = parseFloat($('qCmpAz').value), d = parseFloat($('qCmpDist').value);
+  if(!qLast){ out.textContent = 'Поставте «Я» і дім/ціль, потім введіть показники пульта.'; return; }
+  if(!Number.isFinite(az) && !Number.isFinite(d)){ out.textContent = `Програма: курс ${navDeg(qLast.shown)}, відстань ${fmt(qLast.dist, 0)} м. Введіть, що показує пульт.`; return; }
+  const parts = [];
+  if(Number.isFinite(az)){
+    const diff = ((qLast.shown - az + 540) % 360) - 180, off = qLast.dist * Math.sin(Math.abs(diff) * Math.PI / 180);
+    parts.push(`Курс: програма ${navDeg(qLast.shown)}, пульт ${navDeg(az)} — різниця ${diff > 0 ? '+' : ''}${fmt(diff, 1)}° (поперечний зсув ≈ ${fmt(off, 0)} м на ${fmt(qLast.dist, 0)} м). ${Math.abs(diff) < 1 ? '✅ збігається' : (Math.abs(diff) > 20 ? 'Різниця занадто велика для похибки точок: перевірте, що ви порівнюєте саме напрям НА дім (а не поточний курс носа дрона) і що дім на карті відповідає точці зльоту.' : 'Найімовірніше, точка «Я» або дім на карті стоять неточно: поставте їх прицілом чи введіть MGRS. Якщо пульт показує курс носа дрона, а не напрям на дім, різниця природна.')}`);
+  }
+  if(Number.isFinite(d)){
+    const dd = qLast.dist - d;
+    parts.push(`Відстань: програма ${fmt(qLast.dist, 0)} м, пульт ${fmt(d, 0)} м — різниця ${dd > 0 ? '+' : ''}${fmt(dd, 0)} м (${fmt(Math.abs(dd) / Math.max(d, 1) * 100, 1)}%). ${Math.abs(dd) / Math.max(d, 1) < 0.01 ? '✅ збігається' : (Math.abs(dd) / Math.max(d, 1) > 0.15 ? 'Занадто велика для похибки точок: перевірте, що дім на карті — це справжня точка зльоту.' : 'Така різниця зазвичай від неточного положення точок.')}`);
+  }
+  out.innerHTML = parts.join('<br>');
 }
 
 function qSetFull(on){
@@ -5152,6 +5241,21 @@ function initQuickUi(){
   $('qModeMe')?.addEventListener('click', () => { qMode = 'me'; qRender(); });
   $('qModeTgt')?.addEventListener('click', () => { qMode = 'tgt'; qRender(); });
   $('qHomeBtn')?.addEventListener('click', () => { qTgt = null; qSave(); qDraw(); qRender(); });
+  const crossOn = on => { ['qCross', 'qCMe', 'qCTgt', 'qCHome'].forEach(id => $(id)?.classList.toggle('hidden', !on)); $('qCrossBtn').classList.toggle('active', on); };
+  $('qCrossBtn')?.addEventListener('click', () => crossOn($('qCross').classList.contains('hidden')));
+  $('qCMe')?.addEventListener('click', () => { if(!qmap) return; qMe = qCenterPoint(); qMode = 'tgt'; qSave(); qDraw(); qRender(); });
+  $('qCTgt')?.addEventListener('click', () => { if(!qmap) return; qTgt = qCenterPoint(); qSave(); qDraw(); qRender(); });
+  $('qCHome')?.addEventListener('click', () => { if(!qmap) return; const c = qCenterPoint(); qHome = { mode: 'custom', lat: c.lat, lon: c.lon }; $('qHomeSel').value = 'custom'; $('qHomeMgrs').value = latLonToMgrs(c.lat, c.lon); $('qHomeInfo').textContent = `Дім: ${latLonToMgrs(c.lat, c.lon)}`; qSave(); qDraw(); qRender(); });
+  $('qApplyMgrs')?.addEventListener('click', () => {
+    try {
+      const m = $('qMeMgrs').value.trim(), t = $('qTgtMgrs').value.trim();
+      if(m){ const ll = mgrsToLatLon(m); qMe = { lat: ll.lat, lon: ll.lon }; qMode = 'tgt'; }
+      qTgt = t ? (() => { const ll = mgrsToLatLon(t); return { lat: ll.lat, lon: ll.lon }; })() : qTgt;
+      if(!t && !$('qTgtMgrs').value.trim()) qTgt = null;
+      qSave(); if(qmap && qMe) qmap.setView([qMe.lat, qMe.lon], Math.max(qmap.getZoom(), 15)); qDraw(); qRender();
+    } catch (e) { $('qCmpOut').textContent = 'Некоректний MGRS: ' + e.message; }
+  });
+  ['qCmpAz', 'qCmpDist'].forEach(id => $(id)?.addEventListener('input', qCompare));
   $('qFullBtn')?.addEventListener('click', () => qSetFull(!qFull));
   $('qBase')?.addEventListener('change', () => qSetBase($('qBase').value));
   document.addEventListener('keydown', e => { if(e.key === 'Escape' && qFull) qSetFull(false); });
