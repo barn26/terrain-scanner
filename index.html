@@ -291,7 +291,7 @@ footer{text-align:center;color:var(--muted);font-size:11px;padding:18px 4px;line
 <header>
   <div style="display:flex;align-items:baseline;justify-content:space-between;gap:8px;flex-wrap:wrap">
     <h1>◉ TERRAIN SCANNER PRO</h1>
-    <button type="button" id="verBtn" class="ver-chip" title="Поточна версія v2.71 · 27.12.2026">Історія версій TERRAIN SCANNER PRO</button>
+    <button type="button" id="verBtn" class="ver-chip" title="Поточна версія v2.72 · 31.12.2026">Історія версій TERRAIN SCANNER PRO</button>
   </div>
   <div class="sub">Viewshed + 60% Френель · 360° · Пошук НП · Гібрид (вулиці + супутник) · Вітер, опади, туман, видимість для польоту</div>
 </header>
@@ -387,6 +387,7 @@ footer{text-align:center;color:var(--muted);font-size:11px;padding:18px 4px;line
         <button type="button" class="small-btn active" id="qModeMe">📍 Я</button>
         <button type="button" class="small-btn" id="qModeTgt">🎯 Ціль</button>
         <button type="button" class="small-btn" id="qHomeBtn">🏠 До дому</button>
+        <button type="button" class="small-btn" id="qSwapBtn" title="Поміняти місцями «Я» і ціль (дім не змінюється)">🔄 ОБЕРНЕНО</button>
         <select id="qBase" style="width:auto;padding:6px 8px;font-size:12.5px"><option value="osm" selected>Схема</option><option value="topo">Топо</option><option value="sat">Супутник</option><option value="hybrid">Гібрид</option></select>
         <button type="button" class="small-btn" id="qFullBtn">⛶ На весь екран</button>
         <button type="button" class="small-btn" id="qCrossBtn">⌖ Приціл</button>
@@ -791,14 +792,23 @@ footer{text-align:center;color:var(--muted);font-size:11px;padding:18px 4px;line
       <h3 id="verModalTitle">Історія версій TERRAIN SCANNER PRO</h3>
       <button type="button" id="verCloseBtn" class="ver-close-btn">✕ Закрити</button>
     </div>
-    <div style="font-size:12px;margin:6px 0 10px;color:var(--muted)">Ви використовуєте: <b id="verCurrent" style="color:var(--accent)">v2.71 · 27.12.2026</b></div>
+    <div style="font-size:12px;margin:6px 0 10px;color:var(--muted)">Ви використовуєте: <b id="verCurrent" style="color:var(--accent)">v2.72 · 31.12.2026</b></div>
     <div style="display:flex;gap:8px;flex-wrap:wrap;margin-bottom:10px">
       <button type="button" class="small-btn" id="verCheckBtn">🔄 Перевірити оновлення</button>
       <button type="button" class="small-btn" id="verForceBtn">🧹 Оновити примусово (очистити кеш)</button>
     </div>
     <div class="ver-entry" style="border-color:rgba(69,198,176,.5)">
       <div class="ver-entry-top">
-        <span class="ver-entry-title">v2.71 <span class="badge ok">поточна</span></span>
+        <span class="ver-entry-title">v2.72 <span class="badge ok">поточна</span></span>
+        <span class="ver-entry-date">31.12.2026</span>
+      </div>
+      <ul>
+        <li><b>Швидка карта: кнопка «🔄 ОБЕРНЕНО»</b>: міняє місцями «Я» і ціль (або дім), курс і відстань перераховуються. Дім не змінюється.</li>
+      </ul>
+    </div>
+    <div class="ver-entry" style="border-color:rgba(69,198,176,.5)">
+      <div class="ver-entry-top">
+        <span class="ver-entry-title">v2.71</span>
         <span class="ver-entry-date">27.12.2026</span>
       </div>
       <ul>
@@ -1183,8 +1193,8 @@ function getUavHeight(){
   return (Number.isFinite(v) && v >= 0) ? v : 50;
 }
 
-const APP_VERSION = 'v2.71';
-const APP_STAMP = 'v2.71 · 27.12.2026';
+const APP_VERSION = 'v2.72';
+const APP_STAMP = 'v2.72 · 31.12.2026';
 
 async function hardReload(){
   try { const regs = await navigator.serviceWorker.getRegistrations(); await Promise.all(regs.map(r => r.unregister())); } catch {}
@@ -5203,6 +5213,21 @@ function qRender(){
   qCompare();
 }
 
+// «ОБЕРНЕНО»: ціль (або дім) стає «Я», а «Я» стає ціллю. Дім не змінюється
+function qSwap(){
+  const T = qTgt || qHomePoint();
+  if(!qMe || !T){ showToast('Спершу поставте «Я» і ціль (або дім).', true); return; }
+  const from = qMe, H = qHomePoint();
+  qMe = { lat: T.lat, lon: T.lon };
+  // якщо нова ціль — це дім (ближче 5 м), показуємо «до дому»
+  qTgt = H && bearingAndDist(from.lat, from.lon, H.lat, H.lon).distance < 5 ? null : { lat: from.lat, lon: from.lon };
+  qMode = 'tgt';
+  $('qMeMgrs').value = latLonToMgrs(qMe.lat, qMe.lon);
+  $('qTgtMgrs').value = qTgt ? latLonToMgrs(qTgt.lat, qTgt.lon) : '';
+  qSave(); qDraw(); qRender();
+  showToast('🔄 Обернено: курс перераховано');
+}
+
 function qCenterPoint(){ const c = qmap.getCenter(); return { lat: c.lat, lon: c.lng }; }
 
 function qCompare(){
@@ -5258,6 +5283,7 @@ function initQuickMap(){
 function initQuickUi(){
   $('qModeMe')?.addEventListener('click', () => { qMode = 'me'; qRender(); });
   $('qModeTgt')?.addEventListener('click', () => { qMode = 'tgt'; qRender(); });
+  $('qSwapBtn')?.addEventListener('click', qSwap);
   $('qHomeBtn')?.addEventListener('click', () => { qTgt = null; qSave(); qDraw(); qRender(); });
   const crossOn = on => { ['qCross', 'qCMe', 'qCTgt', 'qCHome'].forEach(id => $(id)?.classList.toggle('hidden', !on)); $('qCrossBtn').classList.toggle('active', on); };
   $('qCrossBtn')?.addEventListener('click', () => crossOn($('qCross').classList.contains('hidden')));
