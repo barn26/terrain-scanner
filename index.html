@@ -291,7 +291,7 @@ footer{text-align:center;color:var(--muted);font-size:11px;padding:18px 4px;line
 <header>
   <div style="display:flex;align-items:baseline;justify-content:space-between;gap:8px;flex-wrap:wrap">
     <h1>◉ TERRAIN SCANNER PRO</h1>
-    <button type="button" id="verBtn" class="ver-chip" title="Поточна версія v2.72 · 31.12.2026">Історія версій TERRAIN SCANNER PRO</button>
+    <button type="button" id="verBtn" class="ver-chip" title="Поточна версія v2.72 · 27.12.2026">Історія версій TERRAIN SCANNER PRO</button>
   </div>
   <div class="sub">Viewshed + 60% Френель · 360° · Пошук НП · Гібрид (вулиці + супутник) · Вітер, опади, туман, видимість для польоту</div>
 </header>
@@ -387,7 +387,8 @@ footer{text-align:center;color:var(--muted);font-size:11px;padding:18px 4px;line
         <button type="button" class="small-btn active" id="qModeMe">📍 Я</button>
         <button type="button" class="small-btn" id="qModeTgt">🎯 Ціль</button>
         <button type="button" class="small-btn" id="qHomeBtn">🏠 До дому</button>
-        <button type="button" class="small-btn" id="qSwapBtn" title="Поміняти місцями «Я» і ціль (дім не змінюється)">🔄 ОБЕРНЕНО</button>
+        <button type="button" class="small-btn" id="qSwapBtn" title="Поміняти «Я» і ціль місцями">⇄ Обернено</button>
+        <span style="display:inline-flex;align-items:center;gap:4px;font-size:12.5px">⚡ <input id="qSpeed" type="number" min="1" step="any" placeholder="авто" inputmode="decimal" style="width:68px;padding:6px 8px;font-size:13px"> м/с <select id="qSpeedKind" style="width:auto;padding:6px 8px;font-size:12.5px"><option value="gs" selected>путьова</option><option value="air">повітряна</option></select></span>
         <select id="qBase" style="width:auto;padding:6px 8px;font-size:12.5px"><option value="osm" selected>Схема</option><option value="topo">Топо</option><option value="sat">Супутник</option><option value="hybrid">Гібрид</option></select>
         <button type="button" class="small-btn" id="qFullBtn">⛶ На весь екран</button>
         <button type="button" class="small-btn" id="qCrossBtn">⌖ Приціл</button>
@@ -481,6 +482,8 @@ footer{text-align:center;color:var(--muted);font-size:11px;padding:18px 4px;line
       <div><label for="navHdgMode">Курс на моєму пульті</label>
         <select id="navHdgMode"><option value="true" selected>істинний (перевірено)</option><option value="mag">магнітний</option></select></div>
       <div><label for="navDecl">Магнітне схилення, ° (схід +)</label><input id="navDecl" type="number" step="any" value="8" inputmode="decimal"></div>
+      <div><label for="navSpeed">Моя швидкість, м/с (порожньо = оптимальна)</label><input id="navSpeed" type="number" min="1" step="any" placeholder="авто" inputmode="decimal"></div>
+      <div><label for="navSpeedKind">Яка це швидкість</label><select id="navSpeedKind"><option value="gs" selected>путьова (з екрана)</option><option value="air">повітряна</option></select></div>
     </div>
     <div style="font-size:12.5px;margin:8px 0 2px"><b>Де я за оцінкою польоту</b> (від відправної точки): ділянки «курс, швидкість, час». Порожньо — рахується прямо з відправної точки.</div>
     <div id="navLegs"></div>
@@ -792,7 +795,7 @@ footer{text-align:center;color:var(--muted);font-size:11px;padding:18px 4px;line
       <h3 id="verModalTitle">Історія версій TERRAIN SCANNER PRO</h3>
       <button type="button" id="verCloseBtn" class="ver-close-btn">✕ Закрити</button>
     </div>
-    <div style="font-size:12px;margin:6px 0 10px;color:var(--muted)">Ви використовуєте: <b id="verCurrent" style="color:var(--accent)">v2.72 · 31.12.2026</b></div>
+    <div style="font-size:12px;margin:6px 0 10px;color:var(--muted)">Ви використовуєте: <b id="verCurrent" style="color:var(--accent)">v2.72 · 27.12.2026</b></div>
     <div style="display:flex;gap:8px;flex-wrap:wrap;margin-bottom:10px">
       <button type="button" class="small-btn" id="verCheckBtn">🔄 Перевірити оновлення</button>
       <button type="button" class="small-btn" id="verForceBtn">🧹 Оновити примусово (очистити кеш)</button>
@@ -800,13 +803,14 @@ footer{text-align:center;color:var(--muted);font-size:11px;padding:18px 4px;line
     <div class="ver-entry" style="border-color:rgba(69,198,176,.5)">
       <div class="ver-entry-top">
         <span class="ver-entry-title">v2.72 <span class="badge ok">поточна</span></span>
-        <span class="ver-entry-date">31.12.2026</span>
+        <span class="ver-entry-date">27.12.2026</span>
       </div>
       <ul>
-        <li><b>Швидка карта: кнопка «🔄 ОБЕРНЕНО»</b>: міняє місцями «Я» і ціль (або дім), курс і відстань перераховуються. Дім не змінюється.</li>
+        <li><b>«⇄ Обернено»</b> на швидкій карті: «Я» і ціль міняються місцями одним дотиком (дім пам'ятається; якщо ціль збігається з домом, знову працює «до дому»).</li>
+        <li><b>Своя швидкість</b> («⚡» на швидкій карті та поле у «Навігації», путьова або повітряна): час, поправка на знос, заряд і лінійка рахуються за нею; порожньо — оптимальна за витратою.</li>
       </ul>
     </div>
-    <div class="ver-entry" style="border-color:rgba(69,198,176,.5)">
+    <div class="ver-entry">
       <div class="ver-entry-top">
         <span class="ver-entry-title">v2.71</span>
         <span class="ver-entry-date">27.12.2026</span>
@@ -1194,7 +1198,7 @@ function getUavHeight(){
 }
 
 const APP_VERSION = 'v2.72';
-const APP_STAMP = 'v2.72 · 31.12.2026';
+const APP_STAMP = 'v2.72 · 27.12.2026';
 
 async function hardReload(){
   try { const regs = await navigator.serviceWorker.getRegistrations(); await Promise.all(regs.map(r => r.unregister())); } catch {}
@@ -5049,21 +5053,26 @@ async function navCompute(){
     else {
       const modes = {};
       RET_MODES.forEach(m => { modes[m] = retLegBest(dist, trueAz, wv, from, p, m); });
-      const m = modes.atti || modes.normal, mname = modes.atti ? 'ATTI' : 'Normal';
+      const sp = userSpeed(), man = sp ? manualLeg(dist, trueAz, wv, from, p, sp) : null, optM = modes.atti || modes.normal;
+      const m = man || optM, mname = man ? (man.mode === 'atti' ? 'ATTI' : 'Normal') : (modes.atti ? 'ATTI' : 'Normal');
       const wc = wv * Math.sin((from - trueAz) * Math.PI / 180);
       if(m){
         const crab = Math.asin(Math.max(-1, Math.min(1, wc / m.va))) * 180 / Math.PI, hd = trueAz + crab;
         if(wv >= 1.5 && Math.abs(crab) >= 1){
           out.push(`<div>🌬 Вітер ${fmt(wv, 0)} м/с з ${navDeg(from)}: в ATTI дрон зноситиме ${crab > 0 ? 'ліворуч' : 'праворуч'} ≈ ${fmt(Math.abs(crab), 0)}°, тож <b>тримайте ніс на ${navDeg(shown(hd))}</b> (${other(hd)}). В Normal з GNSS знос компенсується сам.</div>`);
         } else out.push(`<div>🌬 Вітер слабкий або майже вздовж курсу: поправка на знос незначна.</div>`);
-        const mm = [`${mname}: <b>${fmt(m.va, 0)} м/с</b> повітряних (путьова ${fmt(m.gs, 0)} м/с) ≈ <b>${retDur(m.t)}</b>, заряду потрібно ≈ ${fmt(retRequired(m.e, eff, p), 0)}%`];
-        if(modes.atti && modes.normal) mm.push(`Normal: ${fmt(modes.normal.va, 0)} м/с (путьова ${fmt(modes.normal.gs, 0)}) ≈ ${retDur(modes.normal.t)}, ≈ ${fmt(retRequired(modes.normal.e, eff, p), 0)}%`);
+        const mm = man
+          ? [`Ваша швидкість ${fmt(sp.v, 0)} м/с (${sp.kind === 'air' ? 'повітряна' : 'путьова'}): повітряна ${fmt(man.va, 0)}, путьова ${fmt(man.gs, 0)} м/с ≈ <b>${retDur(man.t)}</b>, заряду ≈ ${fmt(retRequired(man.e, eff, p), 0)}% (${mname})${man.over ? ' ⚠️ вище можливостей дрона' : ''}`]
+          : [`${mname}: <b>${fmt(m.va, 0)} м/с</b> повітряних (путьова ${fmt(m.gs, 0)} м/с) ≈ <b>${retDur(m.t)}</b>, заряду потрібно ≈ ${fmt(retRequired(m.e, eff, p), 0)}%`];
+        if(man && optM) mm.push(`Оптимальна за витратою: ${fmt(optM.va, 0)} м/с повітряних (путьова ${fmt(optM.gs, 0)}) ≈ ${retDur(optM.t)}, ≈ ${fmt(retRequired(optM.e, eff, p), 0)}%`);
+        else if(man) mm.push('Оптимальної швидкості проти цього вітру немає');
+        else if(modes.atti && modes.normal) mm.push(`Normal: ${fmt(modes.normal.va, 0)} м/с (путьова ${fmt(modes.normal.gs, 0)}) ≈ ${retDur(modes.normal.t)}, ≈ ${fmt(retRequired(modes.normal.e, eff, p), 0)}%`);
         else if(modes.atti && !modes.normal) mm.push('Normal проти цього вітру не пробивається');
         out.push(`<div>🚀 ${mm.join('<br>&nbsp;&nbsp;&nbsp;&nbsp;')}</div>`);
         const cps = [1, 2, 3].filter(k => k * 60 < m.t).map(k => `${k} хв — пройдено ${km(m.gs * 60 * k)}, лишилось ${km(Math.max(0, dist - m.gs * 60 * k))}`);
         out.push(`<div>⏱ Контроль за часом (путьова ≈ ${fmt(m.gs, 0)} м/с, ≈ ${km(m.gs * 60)} за хвилину)${cps.length ? ':<br>&nbsp;&nbsp;&nbsp;&nbsp;' + cps.join('<br>&nbsp;&nbsp;&nbsp;&nbsp;') : '.'}</div>`);
       } else {
-        out.push(`<div style="color:#c92a2a">⛔ Проти вітру ${fmt(wv, 0)} м/с дрон не пробʼється навіть на максимальній швидкості режиму. Шукайте місце для посадки.</div>`);
+        out.push(`<div style="color:#c92a2a">⛔ ${sp ? 'З вашою швидкістю' : 'Навіть на максимальній швидкості режиму'} проти вітру ${fmt(wv, 0)} м/с дрон не пробʼється. Шукайте місце для посадки.</div>`);
       }
       // висота над рельєфом уздовж лінії
       try {
@@ -5118,6 +5127,50 @@ function initNavUi(){
 // ===== ШВИДКА КАРТА: «Я» → ціль (або дім), курс одразу після точки =====
 const Q_KEY = 'terrain_quick_v1';
 let qLast = null, qmap = null, qLayer = null, qTile = null, qMe = null, qTgt = null, qMode = 'me', qHome = { mode: 'A', lat: null, lon: null }, qBase = 'osm', qFull = false;
+
+const USPEED_KEY = 'terrain_speed_v1';
+
+// своя швидкість польоту: {v, kind: 'gs' (путьова) | 'air' (повітряна)} або null (оптимальна автоматично)
+function userSpeed(){
+  const el = $('qSpeed');
+  const v = parseFloat(String(el ? el.value : '').replace(',', '.'));
+  if(!(v > 0)) return null;
+  return { v, kind: $('qSpeedKind') && $('qSpeedKind').value === 'air' ? 'air' : 'gs' };
+}
+
+// політ уздовж треку з заданою швидкістю з урахуванням вітру
+function manualLeg(dist, az, w, from, p, sp){
+  const diff = (from - az) * Math.PI / 180, wh = w * Math.cos(diff), wc = w * Math.sin(diff);
+  let gs, va;
+  if(sp.kind === 'air'){ va = sp.v; gs = Math.sqrt(Math.max(0, va * va - wc * wc)) - wh; }
+  else { gs = sp.v; va = Math.hypot(gs + wh, wc); }
+  if(!(gs >= 1.5)) return null;
+  const mode = va > p.vmaxN ? 'atti' : 'normal';
+  const e = retModeK(p, mode) * (100 / (p.hoverMin * 60)) * retPower(va) * dist / gs;
+  return { va, gs, t: dist / gs, e, mode, head: wh, cross: wc, over: va > retModeVmax(p, 'atti') + 1e-6 };
+}
+
+function speedSave(){ try { localStorage.setItem(USPEED_KEY, JSON.stringify({ v: $('qSpeed').value, kind: $('qSpeedKind').value })); } catch {} }
+function speedSync(fromQuick){
+  const pairs = [['qSpeed', 'navSpeed'], ['qSpeedKind', 'navSpeedKind']];
+  pairs.forEach(([a, b]) => { const src = fromQuick ? a : b, dst = fromQuick ? b : a; if($(src) && $(dst)) $(dst).value = $(src).value; });
+  speedSave();
+  if(typeof qRender === 'function' && qmap) { qRender(); qRuler(); }
+  if(typeof navSchedule === 'function') navSchedule();
+}
+
+function qSwap(){
+  if(!qMe) return;
+  const home = qHomePoint(), T = qTgt || home;
+  if(!T) return;
+  const oldMe = qMe;
+  qMe = { lat: T.lat, lon: T.lon };
+  // нова ціль = колишнє «Я»; якщо це і є дім — знову працює «до дому» за замовчуванням
+  qTgt = (home && bearingAndDist(oldMe.lat, oldMe.lon, home.lat, home.lon).distance < 30) ? null : { lat: oldMe.lat, lon: oldMe.lon };
+  qMode = 'tgt';
+  qSave(); qDraw(); qRender();
+  if(qmap) qmap.panTo([qMe.lat, qMe.lon]);
+}
 
 function qHomePoint(){
   if(qHome.mode === 'custom' && Number.isFinite(qHome.lat)) return { lat: qHome.lat, lon: qHome.lon, label: 'дім' };
@@ -5193,13 +5246,17 @@ function qRender(){
     try {
       const p = retParams(), wind = retWind(), H = getUavHeight();
       const w = wind ? rowWindAt(wind.row, H) : 0, wv = Number.isFinite(w) ? w : 0, from = wind ? wind.from : 0;
-      const m = retLegBest(dist, az, wv, from, p, 'atti') || retLegBest(dist, az, wv, from, p, 'normal');
+      const sp = userSpeed();
+      const m = sp ? manualLeg(dist, az, wv, from, p, sp) : (retLegBest(dist, az, wv, from, p, 'atti') || retLegBest(dist, az, wv, from, p, 'normal'));
       if(m){
         qPace = m.gs;
-        out.push(`<div style="font-size:12.5px">⏱ ≈ <b>${retDur(m.t)}</b> при ${fmt(m.va, 0)} м/с повітряних (путьова ${fmt(m.gs, 0)})</div>`);
+        const head = sp
+          ? `⏱ ≈ <b>${retDur(m.t)}</b> при вашій швидкості ${fmt(sp.v, 0)} м/с (${sp.kind === 'air' ? `повітряна, путьова ${fmt(m.gs, 0)}` : `путьова, повітряна ${fmt(m.va, 0)}`})${m.over ? ' <span style="color:#ff9b9b">⚠️ вище можливостей дрона</span>' : ''}`
+          : `⏱ ≈ <b>${retDur(m.t)}</b> при ${fmt(m.va, 0)} м/с повітряних (путьова ${fmt(m.gs, 0)}) <span style="color:var(--muted)">— оптимальна за витратою; свою задайте в полі ⚡</span>`;
+        out.push(`<div style="font-size:12.5px">${head}</div>`);
         const wc = wv * Math.sin((from - az) * Math.PI / 180), crab = Math.asin(Math.max(-1, Math.min(1, wc / m.va))) * 180 / Math.PI;
         if(wv >= 2 && Math.abs(crab) >= 2) out.push(`<div style="font-size:12.5px">🌬 Вітер ${fmt(wv, 0)} м/с з ${navDeg(from)}: в ATTI тримайте ніс на <b>${navDeg(shown(az + crab))}</b> (знос ${crab > 0 ? 'ліворуч' : 'праворуч'} ≈ ${fmt(Math.abs(crab), 0)}°)</div>`);
-      } else out.push('<div style="font-size:12.5px;color:#ff9b9b">⛔ Проти вітру дрон не пробʼється</div>');
+      } else out.push(`<div style="font-size:12.5px;color:#ff9b9b">⛔ ${sp ? 'З вашою швидкістю проти цього вітру дрон майже не просувається' : 'Проти вітру дрон не пробʼється'}</div>`);
     } catch {}
   }
   out.push(`<div style="font-size:11.5px;color:var(--muted);margin-top:2px">Я: ${escapeAttr(latLonToMgrs(qMe.lat, qMe.lon))}${qTgt ? ` → ціль: ${escapeAttr(latLonToMgrs(qTgt.lat, qTgt.lon))}` : ` → ${escapeAttr(T.label)}: ${escapeAttr(latLonToMgrs(T.lat, T.lon))}`}</div>`);
@@ -5211,21 +5268,6 @@ function qRender(){
   box.innerHTML = out.join('');
   tabPing('quick');
   qCompare();
-}
-
-// «ОБЕРНЕНО»: ціль (або дім) стає «Я», а «Я» стає ціллю. Дім не змінюється
-function qSwap(){
-  const T = qTgt || qHomePoint();
-  if(!qMe || !T){ showToast('Спершу поставте «Я» і ціль (або дім).', true); return; }
-  const from = qMe, H = qHomePoint();
-  qMe = { lat: T.lat, lon: T.lon };
-  // якщо нова ціль — це дім (ближче 5 м), показуємо «до дому»
-  qTgt = H && bearingAndDist(from.lat, from.lon, H.lat, H.lon).distance < 5 ? null : { lat: from.lat, lon: from.lon };
-  qMode = 'tgt';
-  $('qMeMgrs').value = latLonToMgrs(qMe.lat, qMe.lon);
-  $('qTgtMgrs').value = qTgt ? latLonToMgrs(qTgt.lat, qTgt.lon) : '';
-  qSave(); qDraw(); qRender();
-  showToast('🔄 Обернено: курс перераховано');
 }
 
 function qCenterPoint(){ const c = qmap.getCenter(); return { lat: c.lat, lon: c.lng }; }
@@ -5283,8 +5325,11 @@ function initQuickMap(){
 function initQuickUi(){
   $('qModeMe')?.addEventListener('click', () => { qMode = 'me'; qRender(); });
   $('qModeTgt')?.addEventListener('click', () => { qMode = 'tgt'; qRender(); });
-  $('qSwapBtn')?.addEventListener('click', qSwap);
   $('qHomeBtn')?.addEventListener('click', () => { qTgt = null; qSave(); qDraw(); qRender(); });
+  $('qSwapBtn')?.addEventListener('click', qSwap);
+  try { const o = JSON.parse(localStorage.getItem(USPEED_KEY) || 'null'); if(o){ if(o.v !== undefined) $('qSpeed').value = o.v; if(o.kind) $('qSpeedKind').value = o.kind; speedSync(true); } } catch {}
+  ['qSpeed', 'qSpeedKind'].forEach(id => { $(id)?.addEventListener('input', () => speedSync(true)); $(id)?.addEventListener('change', () => speedSync(true)); });
+  ['navSpeed', 'navSpeedKind'].forEach(id => { $(id)?.addEventListener('input', () => speedSync(false)); $(id)?.addEventListener('change', () => speedSync(false)); });
   const crossOn = on => { ['qCross', 'qCMe', 'qCTgt', 'qCHome'].forEach(id => $(id)?.classList.toggle('hidden', !on)); $('qCrossBtn').classList.toggle('active', on); };
   $('qCrossBtn')?.addEventListener('click', () => crossOn($('qCross').classList.contains('hidden')));
   $('qCMe')?.addEventListener('click', () => { if(!qmap) return; qMe = qCenterPoint(); qMode = 'tgt'; qSave(); qDraw(); qRender(); });
